@@ -6,19 +6,33 @@ const StyledCheckboxFilter = styled.div`
   gap: 0.7rem;
 `;
 
-const Row = styled.div`
+const Label = styled.label`
   display: flex;
   align-items: center;
+  cursor: pointer;
+
+  @media (max-width: 900px) {
+    padding: 0.5rem 0;
+  }
 `;
 
 const Checkbox = styled.input`
   margin-right: 1.3rem;
   cursor: pointer;
+
+  @media (max-width: 900px) {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
 `;
 
-const Label = styled.div`
+const Option = styled.div`
   font-size: 1.6rem;
   font-weight: 500;
+
+  @media (max-width: 900px) {
+    font-size: 2.2rem;
+  }
 `;
 
 interface Props {
@@ -30,18 +44,16 @@ interface Props {
 const CheckboxFilter = ({ options, selected, toggleSelected }: Props) => {
   return (
     <StyledCheckboxFilter>
-      {options
-        .sort((a: string, b: string) => a.localeCompare(b))
-        .map((option: string) => (
-          <Row key={option}>
-            <Checkbox
-              type="checkbox"
-              checked={selected.includes(option)}
-              onChange={() => toggleSelected(option)}
-            />
-            <Label>{option}</Label>
-          </Row>
-        ))}
+      {options.map((option: string) => (
+        <Label key={option}>
+          <Checkbox
+            type="checkbox"
+            checked={selected.includes(option)}
+            onChange={() => toggleSelected(option)}
+          />
+          <Option>{option}</Option>
+        </Label>
+      ))}
     </StyledCheckboxFilter>
   );
 };

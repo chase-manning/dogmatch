@@ -17,9 +17,13 @@ const AccordionTitle = styled.div`
   font-family: "Jost", sans-serif;
   font-size: 2rem;
   font-weight: 600;
+
+  @media (max-width: 900px) {
+    font-size: 2.4rem;
+  }
 `;
 
-const AccordionHeader = styled.div`
+const AccordionHeader = styled.button`
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -50,11 +54,18 @@ const Accordion = ({ title, children, defaultOpen = false }: Props) => {
 
   return (
     <AccordionContainer>
-      <AccordionHeader onClick={() => setIsOpen(!isOpen)}>
+      <AccordionHeader
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
         <AccordionTitle>{title}</AccordionTitle>
-        <AccordionIcon src={arrow} alt="arrow" $isOpen={isOpen} />
+        <AccordionIcon src={arrow} alt="" $isOpen={isOpen} />
       </AccordionHeader>
-      {isOpen && <AccordionContent>{children}</AccordionContent>}
+      {isOpen && (
+        <AccordionContent role="group" aria-label={title}>
+          {children}
+        </AccordionContent>
+      )}
     </AccordionContainer>
   );
 };
