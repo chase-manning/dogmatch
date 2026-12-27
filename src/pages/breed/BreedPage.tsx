@@ -203,7 +203,7 @@ const BreedPage = () => {
           (6 - dog.care.exerciseNeeds) +
           (6 - dog.care.sheddingAmount) +
           (6 - dog.care.groomingFrequency) +
-          dog.care.trainingDifficulty +
+          (6 - dog.care.trainingDifficulty) +
           (6 - dog.care.mentalStimulationNeeds) +
           (6 - dog.physical.droolingFrequency)) /
         8
