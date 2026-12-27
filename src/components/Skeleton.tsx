@@ -15,6 +15,7 @@ const StyledSkeleton = styled.div<{
   $hideMobile: boolean;
 }>`
   width: ${(props) => props.width};
+  max-width: 100%;
   height: ${(props) => props.height};
 
   background: linear-gradient(90deg, #f0f0f0, #f8f8f8, #f0f0f0);

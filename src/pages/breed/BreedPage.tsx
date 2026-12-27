@@ -1,4 +1,4 @@
-import { useNavigationType, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import styled from "styled-components";
 import useDogs from "../../app/use-dogs";
 import useIsMobile from "../../app/use-is-mobile";
@@ -209,7 +209,6 @@ const BreedPage = () => {
   const breedId = useParams().breed;
   const { dogs, error, retry } = useDogs();
   const isMobile = useIsMobile();
-  const isFirstPage = useNavigationType() === "POP";
 
   const dog = dogs.find((dog) => dog.id === breedId);
   if (!dog && dogs.length > 0) return <NotFoundPage />;
@@ -242,15 +241,13 @@ const BreedPage = () => {
 
   return (
     <StyledBreed>
-      {dog ? (
+      {/* Until the breed loads, the tags its HTML file came with stay */}
+      {dog && (
         <Seo
           title={fill(copy.breedTitle, { name: dog.general.name })}
           description={dog.general.shortDescription}
           image={dog.images.small.outdoors}
         />
-      ) : (
-        // The first page arrives with this breed's own title already in place
-        !isFirstPage && <Seo {...copy.pages["/"]} />
       )}
       <BreedHeader key={dog?.id} dog={dog ?? null} />
       <Sections>

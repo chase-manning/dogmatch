@@ -6,6 +6,10 @@ import { ReactChild } from "react";
 import { fill } from "../app/site.mjs";
 import copy from "../app/copy/site.json";
 
+const Item = styled.li`
+  display: contents;
+`;
+
 const StyledIndicator = styled.button<{
   $isSelected: boolean;
   $dogCount: number;
@@ -50,17 +54,19 @@ const Carousel = ({ children }: Props) => {
       swipeScrollTolerance={50}
       renderIndicator={(onClickHandler, isSelected, index) => {
         return (
-          <StyledIndicator
-            onClick={onClickHandler}
-            aria-label={fill(copy.carousel.page, {
-              page: index + 1,
-              pages: children.length,
-            })}
-            aria-current={isSelected}
-            $isSelected={isSelected}
-            $dogCount={children.length}
-            $index={index}
-          />
+          <Item key={index}>
+            <StyledIndicator
+              onClick={onClickHandler}
+              aria-label={fill(copy.carousel.page, {
+                page: index + 1,
+                pages: children.length,
+              })}
+              aria-current={isSelected}
+              $isSelected={isSelected}
+              $dogCount={children.length}
+              $index={index}
+            />
+          </Item>
         );
       }}
     >
