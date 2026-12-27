@@ -48,7 +48,9 @@ const DogButton = styled.button<{ $picked: boolean }>`
   transform: ${({ $picked }) => ($picked ? "scale(0)" : "scale(1)")};
   opacity: 1;
   box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.25);
-  transition: transform 0.3s, box-shadow 0.3s;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
   width: 100%;
   aspect-ratio: 1/1;
 
@@ -103,9 +105,7 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
   // A picked photo can't keep the focus, so it moves on to the next one.
   useEffect(() => {
     if (!pickedByKeyboard.current) return;
-    photos.current
-      ?.querySelector<HTMLButtonElement>("button:enabled")
-      ?.focus();
+    photos.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
   }, [order, candidates]);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
     if (dogsRanked === 2) {
       setTimeout(() => {
         setSubheader(
-          "Keep clicking your next favourite... until all the dogs are gone!"
+          "Keep clicking your next favourite... until all the dogs are gone!",
         );
       }, 1000);
     }
@@ -181,8 +181,8 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
             timesSeen === 0
               ? "outdoors"
               : timesSeen === 1
-              ? "indoors"
-              : "studio";
+                ? "indoors"
+                : "studio";
 
           return (
             <DogButton
