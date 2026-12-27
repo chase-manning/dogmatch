@@ -6,12 +6,14 @@ export interface DogContextType {
   dogs: DogType[];
   loading: boolean;
   error: string | null;
+  retry: () => void;
 }
 
 export const DogContext = createContext<DogContextType>({
   dogs: [],
   loading: true,
   error: null,
+  retry: () => {},
 });
 
 export interface DogType {
@@ -102,7 +104,9 @@ const DogContextProvider = ({ children }: Props) => {
   }, []);
 
   return (
-    <DogContext.Provider value={{ dogs, loading, error }}>
+    <DogContext.Provider
+      value={{ dogs, loading, error, retry: () => window.location.reload() }}
+    >
       {children}
     </DogContext.Provider>
   );
