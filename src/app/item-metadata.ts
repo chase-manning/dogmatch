@@ -17,6 +17,11 @@ interface Metadata {
   max?: string;
   questionMin?: string;
   questionMax?: string;
+  /**
+   * The question asks how much the person can put up with, so a breed that
+   * asks less of them than their answer fits just as well.
+   */
+  isLimit?: boolean;
   tooltip: string;
 }
 
@@ -118,6 +123,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     droolingFrequency: {
       type: ItemType.RATING,
+      isLimit: true,
       label: "Drooling Frequency",
       question: "Do you mind a dog that drools?",
       min: "Not a drooler",
@@ -223,6 +229,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     barkingFrequency: {
       type: ItemType.RATING,
+      isLimit: true,
       label: "Barking Frequency",
       question: "How do you feel about a vocal dog?",
       min: "Quiet",
@@ -236,6 +243,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
   care: {
     sheddingAmount: {
       type: ItemType.RATING,
+      isLimit: true,
       label: "Shedding Amount",
       question: "How much shedding can you handle?",
       min: "Low shedding",
@@ -245,6 +253,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     groomingFrequency: {
       type: ItemType.RATING,
+      isLimit: true,
       label: "Grooming Frequency",
       question: "How often are you willing to groom your dog?",
       min: "Rarely",
@@ -272,6 +281,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     trainingDifficulty: {
       type: ItemType.RATING,
+      isLimit: true,
       label: "Training Difficulty",
       question: "How much effort are you willing to put into training?",
       min: "Easy to train",

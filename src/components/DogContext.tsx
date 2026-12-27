@@ -53,6 +53,10 @@ export interface DogType {
     mentalStimulationNeeds: number;
     trainingDifficulty: number;
   };
+  health?: {
+    note: string;
+    sources: { title: string; url: string }[];
+  };
   images: {
     small: {
       indoors: string;

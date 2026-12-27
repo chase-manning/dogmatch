@@ -4,12 +4,19 @@ export const QUIZ_VERSION = 3;
 
 const ID = `dogmatch-quiz-data-${QUIZ_VERSION}`;
 
+// Storage can be blocked, full or hold something unreadable. None of those
+// should stop anyone taking the quiz, so they all count as nothing saved.
 export const getQuizDataCache = (): QuizType | null => {
-  const quizData_ = localStorage.getItem(ID);
-  if (!quizData_) return null;
-  return JSON.parse(quizData_);
+  try {
+    const quiz: QuizType | null = JSON.parse(localStorage.getItem(ID) ?? "null");
+    return quiz && Array.isArray(quiz.sections) ? quiz : null;
+  } catch {
+    return null;
+  }
 };
 
 export const writeQuizDataCache = (quiz: QuizType | null) => {
-  localStorage.setItem(ID, JSON.stringify(quiz));
+  try {
+    localStorage.setItem(ID, JSON.stringify(quiz));
+  } catch {}
 };

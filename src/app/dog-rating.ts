@@ -2,8 +2,10 @@ import { DogType } from "../components/DogContext";
 import {
   CheckboxType,
   LooksType,
+  QuestionType,
   QuizType,
   RatingType,
+  SectionType,
 } from "../pages/quiz/quiz-data";
 import { getItemMetadata, ItemType } from "./item-metadata";
 
@@ -19,126 +21,204 @@ const getImportanceWeight = (importance: number | null): number => {
 };
 
 export interface DogRatingType {
+  /** How well the breed fits the answers, from 0 (worst breed) to 1 (best). */
   rating: number;
+  /** How well the breed did in the photo round, from 0 to 1. */
   elo: number;
+  /** Answers and photos blended. Decides the order breeds are ranked in. */
+  score: number;
+  /** Share of the points these answers could give, from 0 to 1. For display. */
   percent: number;
 }
 
 export type DogRatings = Record<string, DogRatingType>;
 
-const dogRating = (dogs: DogType[], quiz: QuizType): DogRatings => {
-  let dogRatings: DogRatings = {};
-  dogs.map((dog) => {
-    return {
-      dogId: dog.id,
-      rating: 0,
-      elo: 1500,
-      percent: 0,
-    };
-  });
+/**
+ * The fewest answers that give a useful ranking. Below this, many breeds tie
+ * and several can score 100%.
+ */
+export const MIN_ANSWERS = 6;
 
-  for (let i = 0; i < dogs.length; i++) {
-    let dogRating: DogRatingType = {
-      rating: 0,
-      elo: 1500,
-      percent: 0,
-    };
+export interface AnswerFit {
+  /** How well the breed fits this answer, from 0 to 1. */
+  fit: number;
+  /** The most points this answer can add. */
+  maxPoints: number;
+}
 
-    for (const section of quiz.sections) {
-      for (const question of section.questions) {
-        const metadata = getItemMetadata(question.category, question.trait);
-        if (!metadata) throw new Error("metadata not found");
-        const isRating = metadata.type === ItemType.RATING;
-        const ratingQuestion = question.question as RatingType;
-        const isCheckbox =
-          metadata.type === ItemType.STRING || metadata.type === ItemType.LIST;
-        const checkboxQuestion = question.question as CheckboxType;
-        const isLooks = metadata.type === ItemType.TOURNAMENT;
-        const looksQuestion = question.question as LooksType;
+/**
+ * How well one breed fits one answer, or null when the question was skipped,
+ * left blank or isn't part of the score.
+ */
+export const getAnswerFit = (
+  dog: DogType,
+  { category, trait, question, importance, skipped }: QuestionType
+): AnswerFit | null => {
+  if (skipped) return null;
+  const metadata = getItemMetadata(category, trait);
+  if (!metadata) throw new Error("metadata not found");
+  const dogValue = (dog as any)[category]?.[trait];
+  const weight = getImportanceWeight(importance);
 
-        const { category, trait } = question;
-
-        if (isRating) {
-          const dogValue = (dogs[i] as any)[category][trait];
-          if (ratingQuestion.value) {
-            const weight = getImportanceWeight(question.importance);
-            const closeness = 4 - Math.abs(dogValue - ratingQuestion.value);
-            dogRating.rating += closeness * weight;
-          }
-        }
-
-        if (isCheckbox) {
-          const dogValue = (dogs[i] as any)[category][trait];
-          const selected = checkboxQuestion.selected;
-          if (selected.length > 0) {
-            if (typeof dogValue === "string") {
-              if (selected.includes(dogValue)) {
-                const weight = getImportanceWeight(question.importance);
-                dogRating.rating += weight * 2;
-              }
-            }
-
-            if (Array.isArray(dogValue)) {
-              for (const t of dogValue) {
-                if (selected.includes(t)) {
-                  const weight = getImportanceWeight(question.importance);
-                  dogRating.rating += weight;
-                }
-              }
-            }
-          }
-        }
-
-        if (isLooks) {
-          const dogElo = looksQuestion.dogElos[dogs[i].id];
-          dogRating.elo = dogElo?.elo || 1500;
-        }
-      }
-    }
-
-    dogRatings[dogs[i].id] = dogRating;
+  if (metadata.type === ItemType.RATING) {
+    const { value } = question as RatingType;
+    if (!value) return null;
+    const above = dogValue - value;
+    const distance = metadata.isLimit ? Math.max(0, above) : Math.abs(above);
+    return { fit: (4 - distance) / 4, maxPoints: weight * 4 };
   }
 
-  const maxRating = Math.max(...dogs.map((dog) => dogRatings[dog.id].rating));
-  const minRating = Math.min(...dogs.map((dog) => dogRatings[dog.id].rating));
-  const maxElo = Math.max(...dogs.map((dog) => dogRatings[dog.id].elo));
-  const minElo = Math.min(...dogs.map((dog) => dogRatings[dog.id].elo));
-  const importanceQuestion = quiz.sections[0].questions.find(
-    (question) =>
-      getItemMetadata(question.category, question.trait)?.type ===
-      ItemType.IMPORTANCE
-  );
-  if (!importanceQuestion) throw new Error("Importance question not found");
-  const importance = (importanceQuestion.question as RatingType).value || 3;
-  const looksPercent =
-    (MAX_LOOKS_PERCENT - MIN_LOOKS_PERCENT) * ((importance - 1) / 4) +
-    MIN_LOOKS_PERCENT;
-
-  for (let i = 0; i < dogs.length; i++) {
-    const dogId = dogs[i].id;
-    const ratingDiv = maxRating - minRating;
-    if (ratingDiv !== 0) {
-      dogRatings[dogId].rating =
-        (dogRatings[dogId].rating - minRating) / ratingDiv;
-    } else {
-      dogRatings[dogId].rating = dogRatings[dogId].rating - minRating;
-    }
-    const eloDiv = maxElo - minElo;
-    if (eloDiv !== 0) {
-      dogRatings[dogId].elo = (dogRatings[dogId].elo - minElo) / eloDiv;
-    } else {
-      dogRatings[dogId].elo = dogRatings[dogId].elo - minElo;
-    }
-    dogRatings[dogId].percent =
-      dogRatings[dogId].rating * (1 - looksPercent) +
-      dogRatings[dogId].elo * looksPercent;
+  if (metadata.type === ItemType.STRING) {
+    const { selected } = question as CheckboxType;
+    if (selected.length === 0) return null;
+    return { fit: selected.includes(dogValue) ? 1 : 0, maxPoints: weight * 2 };
   }
 
-  return dogRatings;
+  if (metadata.type === ItemType.LIST) {
+    const { selected } = question as CheckboxType;
+    if (selected.length === 0) return null;
+    const possible = Math.min(selected.length, dogValue.length);
+    const matching = dogValue.filter((t: string) => selected.includes(t));
+    return { fit: matching.length / possible, maxPoints: weight * possible };
+  }
+
+  return null;
 };
 
+const getQuestions = (sections: SectionType[]): QuestionType[] =>
+  sections.flatMap((section) => section.questions);
+
+const isAnswered = (question: QuestionType): boolean => {
+  if (question.skipped) return false;
+  const type = getItemMetadata(question.category, question.trait)?.type;
+  if (type === ItemType.RATING) return !!(question.question as RatingType).value;
+  if (type === ItemType.STRING || type === ItemType.LIST)
+    return (question.question as CheckboxType).selected.length > 0;
+  return false;
+};
+
+export const answeredCount = (sections: SectionType[]): number =>
+  getQuestions(sections).filter(isAnswered).length;
+
+/** Everyone taking the quiz has given enough answers to rank breeds. */
+export const canShowResults = (quiz: QuizType): boolean =>
+  answeredCount(quiz.sections) >= MIN_ANSWERS &&
+  (quiz.mode !== "couple" ||
+    answeredCount(quiz.person2Sections ?? []) >= MIN_ANSWERS);
+
+const getLooksPercent = (questions: QuestionType[]): number => {
+  const question = questions.find(
+    ({ category, trait }) =>
+      getItemMetadata(category, trait)?.type === ItemType.IMPORTANCE
+  );
+  if (!question) throw new Error("Importance question not found");
+  const { value } = question.question as RatingType;
+  const importance = (!question.skipped && value) || 3;
+  return (
+    (MAX_LOOKS_PERCENT - MIN_LOOKS_PERCENT) * ((importance - 1) / 4) +
+    MIN_LOOKS_PERCENT
+  );
+};
+
+interface AnswerPoints {
+  points: Record<string, number>;
+  /** The most points any breed could get from these answers. */
+  possible: number;
+  min: number;
+  range: number;
+}
+
+const getAnswerPoints = (
+  dogs: DogType[],
+  sections: SectionType[]
+): AnswerPoints => {
+  const questions = getQuestions(sections);
+  const points: Record<string, number> = {};
+  let possible = 0;
+  dogs.forEach((dog, index) => {
+    points[dog.id] = 0;
+    for (const question of questions) {
+      const answer = getAnswerFit(dog, question);
+      if (!answer) continue;
+      points[dog.id] += answer.fit * answer.maxPoints;
+      if (index === 0) possible += answer.maxPoints;
+    }
+  });
+  const all = Object.values(points);
+  const min = all.length > 0 ? Math.min(...all) : 0;
+  const max = all.length > 0 ? Math.max(...all) : 0;
+  return { points, possible, min, range: max - min };
+};
+
+/** One person's photo round, and how much of the score it decides. */
+interface Looks {
+  elos: Record<string, number>;
+  percent: number;
+  /** The best score within reach: lower when no photos were compared. */
+  reachable: number;
+}
+
+const getLooks = (
+  dogs: DogType[],
+  sections: SectionType[],
+  visualSection: SectionType
+): Looks => {
+  const visual = visualSection.questions.find(
+    ({ category, trait }) =>
+      getItemMetadata(category, trait)?.type === ItemType.TOURNAMENT
+  );
+  const dogElos = (visual?.question as LooksType | undefined)?.dogElos ?? {};
+  const raw = dogs.map((dog) => dogElos[dog.id]?.elo || 1500);
+  const min = Math.min(...raw);
+  const range = Math.max(...raw) - min;
+  const elos: Record<string, number> = {};
+  dogs.forEach((dog, i) => {
+    elos[dog.id] = range > 0 ? (raw[i] - min) / range : 0;
+  });
+  const percent = getLooksPercent(getQuestions(sections));
+  return { elos, percent, reachable: range > 0 ? 1 : 1 - percent };
+};
+
+const average = (values: number[]): number =>
+  values.reduce((total, value) => total + value, 0) / values.length;
+
+const blend = (
+  dogs: DogType[],
+  { points, possible, min, range }: AnswerPoints,
+  looks: Looks[]
+): DogRatings => {
+  const reachable = average(looks.map((l) => l.reachable));
+  const ratings: DogRatings = {};
+  for (const { id } of dogs) {
+    const rating = range > 0 ? (points[id] - min) / range : 0;
+    const score = average(
+      looks.map((l) => rating * (1 - l.percent) + l.elos[id] * l.percent)
+    );
+    ratings[id] = {
+      rating,
+      elo: average(looks.map((l) => l.elos[id])),
+      score,
+      // The score puts the best breed at the top whatever the answers were.
+      // Putting it back on the points scale shows how good that match is, and
+      // can't change the order, because every breed is scaled the same way.
+      percent: possible > 0 ? (min + (range * score) / reachable) / possible : 0,
+    };
+  }
+  return ratings;
+};
+
+const getVisualSection = (quiz: QuizType): SectionType =>
+  quiz.sections[quiz.sections.length - 1];
+
+const dogRating = (dogs: DogType[], quiz: QuizType): DogRatings =>
+  blend(dogs, getAnswerPoints(dogs, quiz.sections), [
+    getLooks(dogs, quiz.sections, getVisualSection(quiz)),
+  ]);
+
 export interface CoupleRatings {
+  /** Both people's answers and photos together. Decides the ranking. */
   combined: DogRatings;
+  /** Each person's own answers and photos only. */
   person1: DogRatings;
   person2: DogRatings;
 }
@@ -147,58 +227,27 @@ export const coupleDogRating = (
   dogs: DogType[],
   quiz: QuizType
 ): CoupleRatings => {
-  if (!quiz.person2Sections) {
-    throw new Error(
-      "coupleDogRating requires quiz.person2Sections for couple-mode quizzes"
-    );
-  }
-  if (!quiz.person2VisualSection) {
-    throw new Error(
-      "coupleDogRating requires quiz.person2VisualSection for couple-mode quizzes"
-    );
+  const { person2Sections, person2VisualSection } = quiz;
+  if (!person2Sections || !person2VisualSection) {
+    throw new Error("coupleDogRating requires both of person 2's sections");
   }
 
-  const person1NonVisual = quiz.sections.slice(0, -1);
-  const person1VisualSection = quiz.sections[quiz.sections.length - 1];
-  const person2NonVisual = quiz.person2Sections;
-  const person2VisualSection = quiz.person2VisualSection;
+  const looks1 = getLooks(dogs, quiz.sections, getVisualSection(quiz));
+  const looks2 = getLooks(dogs, person2Sections, person2VisualSection);
 
-  // Person 1's synthetic quiz: combined non-visual (P1 first so P1's "General"
-  // section is sections[0], meaning P1's looksImportance weights their own ELO)
-  // plus ONLY P1's visual section.
-  const quiz1: QuizType = {
-    ...quiz,
-    mode: "solo",
-    sections: [...person1NonVisual, ...person2NonVisual, person1VisualSection],
-    person2Sections: undefined,
-    person2VisualSection: undefined,
-    couplePhase: undefined,
+  return {
+    combined: blend(
+      dogs,
+      getAnswerPoints(dogs, [...quiz.sections, ...person2Sections]),
+      [looks1, looks2]
+    ),
+    person1: blend(dogs, getAnswerPoints(dogs, quiz.sections), [looks1]),
+    person2: blend(dogs, getAnswerPoints(dogs, person2Sections), [looks2]),
   };
-  // Person 2's synthetic quiz: same combined non-visual but with P2's "General"
-  // section first (so P2's looksImportance drives the blend) plus ONLY P2's
-  // visual section.
-  const quiz2: QuizType = {
-    ...quiz,
-    mode: "solo",
-    sections: [...person2NonVisual, ...person1NonVisual, person2VisualSection],
-    person2Sections: undefined,
-    person2VisualSection: undefined,
-    couplePhase: undefined,
-  };
-
-  const ratings1 = dogRating(dogs, quiz1);
-  const ratings2 = dogRating(dogs, quiz2);
-
-  const combined: DogRatings = {};
-  for (const dog of dogs) {
-    combined[dog.id] = {
-      rating: (ratings1[dog.id].rating + ratings2[dog.id].rating) / 2,
-      elo: (ratings1[dog.id].elo + ratings2[dog.id].elo) / 2,
-      percent: (ratings1[dog.id].percent + ratings2[dog.id].percent) / 2,
-    };
-  }
-
-  return { combined, person1: ratings1, person2: ratings2 };
 };
+
+/** Best match first. Never sorts in place: every page shares the breed list. */
+export const rankDogs = (dogs: DogType[], ratings: DogRatings): DogType[] =>
+  [...dogs].sort((a, b) => ratings[b.id].score - ratings[a.id].score);
 
 export default dogRating;

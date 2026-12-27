@@ -411,7 +411,7 @@ const BreedsPage = () => {
     .filter((dog) => {
       return filters.every((filter) =>
         filter.filters.every((f) => {
-          const category = f.category as keyof DogType;
+          const category = f.category as Exclude<keyof DogType, "health">;
           const trait = f.trait as keyof DogType[typeof category];
           const value = dog[category][trait];
           return value >= f.min && value <= f.max;
@@ -452,7 +452,7 @@ const BreedsPage = () => {
             return b.general.name.localeCompare(a.general.name);
           }
 
-          const category = sortOption.category as keyof DogType;
+          const category = sortOption.category as Exclude<keyof DogType, "health">;
           const trait = sortOption.trait as keyof DogType[typeof category];
           if (sortOption.descending) {
             return b[category][trait] - a[category][trait];

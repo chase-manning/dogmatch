@@ -9,6 +9,7 @@ import { TOTAL_ROUNDS } from "../pages/quiz/Tournament";
 import { getItemMetadata, ItemType } from "./item-metadata";
 
 const questionCompletion = (question: QuestionType) => {
+  if (question.skipped) return 1;
   const metadata = getItemMetadata(question.category, question.trait);
   if (!metadata) throw new Error("no metadata found");
   const hasImportant = !!question.importance;

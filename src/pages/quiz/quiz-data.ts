@@ -49,6 +49,8 @@ export interface QuizType {
   sectionIndex: number;
   showResults: boolean;
   started: boolean;
+  /** This quiz's results have already been counted in analytics. */
+  completed?: boolean;
   sections: SectionType[];
   mode: "solo" | "couple";
   coupleNames?: [string, string];
@@ -139,9 +141,71 @@ export const buildVisualSection = (dogs: DogType[]): SectionType => {
   };
 };
 
+const reconcileQuestion = (
+  saved: QuestionType,
+  fresh: QuestionType | undefined
+): QuestionType => {
+  if (!fresh) return saved;
+  if ("dogElos" in fresh.question) {
+    const { dogElos, rounds } = saved.question as LooksType;
+    const current: DogElos = {};
+    for (const [id, elo] of Object.entries(fresh.question.dogElos))
+      current[id] = dogElos?.[id] ?? elo;
+    return { ...saved, question: { dogElos: current, rounds: rounds ?? 0 } };
+  }
+  if ("options" in fresh.question) {
+    const { options } = fresh.question;
+    const { selected } = saved.question as CheckboxType;
+    return {
+      ...saved,
+      question: {
+        options,
+        selected: (selected ?? []).filter((s) => options.includes(s)),
+      },
+    };
+  }
+  return saved;
+};
+
+/**
+ * Brings a saved quiz up to date with the current breeds, keeping every answer.
+ * Breeds added since it was saved start level in the photo round.
+ */
+export const reconcileQuiz = (quiz: QuizType, dogs: DogType[]): QuizType => {
+  if (dogs.length === 0) return quiz;
+  const fresh = [
+    ...buildNonVisualSections(dogs),
+    buildVisualSection(dogs),
+  ].flatMap((section) => section.questions);
+
+  const reconcileSection = (section: SectionType): SectionType => ({
+    ...section,
+    questions: section.questions.map((question) =>
+      reconcileQuestion(
+        question,
+        fresh.find(
+          ({ category, trait }) =>
+            category === question.category && trait === question.trait
+        )
+      )
+    ),
+  });
+
+  return {
+    ...quiz,
+    sections: quiz.sections.map(reconcileSection),
+    ...(quiz.person2Sections && {
+      person2Sections: quiz.person2Sections.map(reconcileSection),
+    }),
+    ...(quiz.person2VisualSection && {
+      person2VisualSection: reconcileSection(quiz.person2VisualSection),
+    }),
+  };
+};
+
 const getQuizData = (dogs: DogType[]): QuizType => {
   const cache = getQuizDataCache();
-  if (cache) return cache;
+  if (cache) return reconcileQuiz(cache, dogs);
 
   return {
     version: QUIZ_VERSION,
