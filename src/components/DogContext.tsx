@@ -1,17 +1,18 @@
-import { createContext, useEffect, useState } from "react";
-
-const OPEN_DOG_REGISTRY = "https://v1-3k26ucvzka-uc.a.run.app";
+import { createContext, useCallback, useEffect, useState } from "react";
+import { fetchDogs } from "../app/site.mjs";
 
 export interface DogContextType {
   dogs: DogType[];
   loading: boolean;
   error: string | null;
+  retry: () => void;
 }
 
 export const DogContext = createContext<DogContextType>({
   dogs: [],
   loading: true,
   error: null,
+  retry: () => {},
 });
 
 export interface DogType {
@@ -71,11 +72,6 @@ export interface DogType {
   };
 }
 
-interface Response {
-  status: "success" | "error";
-  data: DogType[];
-}
-
 interface Props {
   children: React.ReactNode;
 }
@@ -84,25 +80,35 @@ const DogContextProvider = ({ children }: Props) => {
   const [dogs, setDogs] = useState<DogType[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const fetchDogs = async () => {
+    let isCurrent = true;
+    setLoading(true);
+    setError(null);
+
+    const load = async () => {
       try {
-        const response = await fetch(OPEN_DOG_REGISTRY);
-        const data: Response = await response.json();
-        setDogs(data.data);
+        const loadedDogs = await fetchDogs();
+        if (isCurrent) setDogs(loadedDogs);
       } catch (error: any) {
-        setError(error.message);
+        if (isCurrent) setError(error.message);
       } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     };
 
-    fetchDogs();
-  }, []);
+    load();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [attempt]);
+
+  const retry = useCallback(() => setAttempt((prev) => prev + 1), []);
 
   return (
-    <DogContext.Provider value={{ dogs, loading, error }}>
+    <DogContext.Provider value={{ dogs, loading, error, retry }}>
       {children}
     </DogContext.Provider>
   );
