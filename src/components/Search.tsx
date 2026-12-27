@@ -17,6 +17,7 @@ const StyledSearch = styled.div<{
 
   @media (max-width: 900px) {
     width: ${(props) => props.$mobileWidth || props.width};
+    max-width: 100%;
   }
 `;
 
@@ -29,6 +30,7 @@ const Input = styled.input`
   font-weight: 400;
   height: 3rem;
   flex: 1;
+  min-width: 0;
   padding-left: 1rem;
   font-family: "Jost", sans-serif;
   color: var(--main);

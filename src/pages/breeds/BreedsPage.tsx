@@ -91,6 +91,7 @@ const SearchContainer = styled.div`
 
   @media (max-width: 900px) {
     flex-direction: column;
+    width: 100%;
   }
 `;
 
@@ -144,13 +145,14 @@ const DogContainer = styled.div`
   flex-direction: column;
   gap: 2rem;
   flex: 1;
+  min-width: 0;
 `;
 
 const Dogs = styled.div`
   width: 100%;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(47.7rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(47.7rem, 100%), 1fr));
   gap: 4rem;
   justify-content: center;
   align-items: center;
