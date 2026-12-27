@@ -5,7 +5,7 @@ import {
   RatingType,
   SectionType,
 } from "../pages/quiz/quiz-data";
-import { TOTAL_ROUNDS } from "../pages/quiz/Tournament";
+import { TOTAL_ROUNDS } from "./photo-round";
 import { getItemMetadata, ItemType } from "./item-metadata";
 
 const questionCompletion = (question: QuestionType) => {

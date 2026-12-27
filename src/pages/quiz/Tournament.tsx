@@ -4,12 +4,13 @@ import useDogs from "../../app/use-dogs";
 import dogRating from "../../app/dog-rating";
 import { useEffect, useState } from "react";
 import { DogType } from "../../components/DogContext";
-import getNewElo from "../../app/new-elo";
 import getImageAlt from "../../app/image-alt";
-
-export const TOTAL_ROUNDS = 14;
-
-const SAMPLE_RANGE = Math.ceil((TOTAL_ROUNDS / 3) * 4);
+import {
+  getElo,
+  pickCandidates,
+  playRound,
+  TOTAL_ROUNDS,
+} from "../../app/photo-round";
 
 const Subheader = styled.div`
   font-size: 2.4rem;
@@ -38,15 +39,15 @@ const StyledTournament = styled.div`
   }
 `;
 
-const DogButton = styled.button<{ $disabled: boolean }>`
+const DogButton = styled.button<{ $picked: boolean }>`
   display: relative;
-  cursor: ${({ $disabled }) => ($disabled ? "auto" : "pointer")};
-  opacity: ${({ $disabled }) => ($disabled ? 0 : 1)};
+  cursor: ${({ $picked }) => ($picked ? "auto" : "pointer")};
+  opacity: ${({ $picked }) => ($picked ? 0 : 1)};
 
-  transform: ${({ $disabled }) => ($disabled ? "scale(0)" : "scale(1)")};
+  transform: ${({ $picked }) => ($picked ? "scale(0)" : "scale(1)")};
   opacity: 1;
   box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.25);
-  transition: all 0.3s;
+  transition: transform 0.3s, box-shadow 0.3s;
   width: 100%;
   aspect-ratio: 1/1;
 
@@ -145,54 +146,11 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
 
   const dogRatings = dogRating(dogs, ratingQuiz);
 
-  const finished = rounds === TOTAL_ROUNDS;
+  const finished = rounds >= TOTAL_ROUNDS;
 
   useEffect(() => {
-    if (dogs.length === 0) return;
-
-    const topDogs = dogs
-      .filter((dog) => {
-        const elo = dogElos[dog.id];
-        if (!elo) throw new Error("Ranking not found");
-        return elo.rounds < 3;
-      })
-      .sort((a, b) => {
-        const aRating = dogRatings[a.id];
-        const bRating = dogRatings[b.id];
-
-        if (!aRating || !bRating) throw new Error("Rating not found");
-
-        return bRating.percent - aRating.percent;
-      })
-      .slice(0, SAMPLE_RANGE);
-
-    const firstRound = topDogs.filter((dog) => {
-      const elo = dogElos[dog.id];
-      if (!elo) throw new Error("Ranking not found");
-      return elo.rounds === 0;
-    });
-    const secondRound = topDogs.filter((dog) => {
-      const elo = dogElos[dog.id];
-      if (!elo) throw new Error("Ranking not found");
-      return elo.rounds === 1;
-    });
-    const thirdRound = topDogs.filter((dog) => {
-      const elo = dogElos[dog.id];
-      if (!elo) throw new Error("Ranking not found");
-      return elo.rounds === 2;
-    });
-    if (firstRound.length >= 4) {
-      setCandidates(firstRound.slice(0, 4));
-    } else if (secondRound.length >= 4) {
-      setCandidates(secondRound.slice(0, 4));
-    } else if (thirdRound.length >= 4) {
-      setCandidates(thirdRound.slice(0, 4));
-    } else {
-      throw new Error("Not enough dogs");
-    }
-
+    setCandidates(pickCandidates(dogs, dogRatings, dogElos));
     setOrder([]);
-
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dogs.length, rounds]);
 
@@ -201,61 +159,34 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
       <Subheader>{subheader}</Subheader>
       <StyledTournament>
         {candidates.map((dog) => {
-          const disabled = order.includes(dog.id);
-
-          const rating = dogRatings[dog.id];
-          if (!rating) throw new Error("Rating not found");
-          const dogElo = dogElos[dog.id];
-          if (!dogElo) throw new Error("Elo not found 2");
+          const picked = order.includes(dog.id);
+          const { rounds: timesSeen } = getElo(dogElos, dog.id);
+          const image =
+            timesSeen === 0
+              ? "outdoors"
+              : timesSeen === 1
+              ? "indoors"
+              : "studio";
 
           return (
             <DogButton
               key={dog.id}
+              disabled={picked || finished}
               onClick={() => {
-                if (disabled) return;
                 setDogsRanked(dogsRanked + 1);
 
-                if (order.length < 3) {
-                  setOrder([...order, dog.id]);
+                const newOrder = [...order, dog.id];
+                if (newOrder.length < candidates.length) {
+                  setOrder(newOrder);
                 } else {
-                  const newOrder = [...order, dog.id];
-                  let newDogElos = { ...dogElos };
-                  for (let i = 0; i < newOrder.length; i++) {
-                    const winner = newOrder[i];
-                    newDogElos[winner].rounds += 1;
-                    if (i === newOrder.length - 1) continue;
-                    for (let j = i + 1; j < newOrder.length; j++) {
-                      const loser = newOrder[j];
-                      const [newWinnerElo, newLoserElo] = getNewElo(
-                        newDogElos[winner].elo,
-                        newDogElos[loser].elo
-                      );
-
-                      newDogElos[winner].elo = newWinnerElo;
-                      newDogElos[loser].elo = newLoserElo;
-                    }
-                  }
-                  updateElos(newDogElos);
+                  updateElos(playRound(dogElos, newOrder));
                 }
               }}
-              $disabled={disabled}
+              $picked={picked}
             >
               <DogImage
-                src={
-                  dogElo.rounds === 0
-                    ? dog.images.small.outdoors
-                    : dogElo.rounds === 1
-                    ? dog.images.small.indoors
-                    : dog.images.small.studio
-                }
-                alt={getImageAlt(
-                  dog,
-                  dogElo.rounds === 0
-                    ? "outdoors"
-                    : dogElo.rounds === 1
-                    ? "indoors"
-                    : "studio"
-                )}
+                src={dog.images.small[image]}
+                alt={getImageAlt(dog, image)}
               />
             </DogButton>
           );

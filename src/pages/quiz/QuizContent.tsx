@@ -20,11 +20,12 @@ import wiryCoat from "../../assets/coat-style/wiry.png";
 import Scale from "../../components/Scale";
 import Checkbox from "../../components/Checkbox";
 import Button from "../../components/Button";
-import Tournament, { TOTAL_ROUNDS } from "./Tournament";
+import Tournament from "./Tournament";
 import { getItemMetadata, ItemType } from "../../app/item-metadata";
 import Tooltip from "../../components/Tooltip";
 import triggerEvent, { COMPLETE_QUIZ_EVENT } from "../../app/trigger-event";
 import useIsMobile from "../../app/use-is-mobile";
+import { TOTAL_ROUNDS } from "../../app/photo-round";
 
 const COAT_STYLE_IMAGES: Record<string, string> = {
   Corded: cordedCoat,
