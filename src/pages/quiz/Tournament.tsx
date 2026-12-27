@@ -188,6 +188,11 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
             <DogButton
               key={dog.id}
               disabled={picked || finished}
+              onKeyDown={(event) => {
+                // The focus moves on, so holding Enter would pick every photo
+                if (event.repeat && event.key === "Enter")
+                  event.preventDefault();
+              }}
               onClick={({ detail }) => {
                 // The number of mouse or finger presses: none from a keyboard
                 pickedByKeyboard.current = detail === 0;
