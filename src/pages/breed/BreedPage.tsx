@@ -68,7 +68,7 @@ const Section = styled.div`
 
 const NextStepsContainer = styled.div`
   width: 100%;
-  max-width: 60rem;
+  max-width: 70rem;
   padding: 0 3rem;
   margin-bottom: 8rem;
 `;
@@ -549,7 +549,7 @@ const BreedPage = () => {
       </Sections>
       {dog && (
         <NextStepsContainer>
-          <NextSteps breedName={dog.general.name} />
+          <NextSteps breedName={dog.general.name} large />
         </NextStepsContainer>
       )}
       {isMobile ? (

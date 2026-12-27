@@ -7,9 +7,9 @@ const StyledNextSteps = styled.div`
   gap: 1.5rem;
 `;
 
-const SearchLink = styled.a`
+const SearchLink = styled.a<{ $large?: boolean }>`
   flex: 1;
-  min-height: 5rem;
+  min-height: ${({ $large }) => ($large ? "7rem" : "5rem")};
   padding: 0.5rem 1rem;
   display: flex;
   justify-content: center;
@@ -20,7 +20,7 @@ const SearchLink = styled.a`
   background: var(--bg);
   color: var(--main);
   font-family: "Kumbh Sans", sans-serif;
-  font-size: 1.6rem;
+  font-size: ${({ $large }) => ($large ? "2.2rem" : "1.8rem")};
   font-weight: 650;
 `;
 
@@ -30,9 +30,11 @@ const getSearchLink = (query: string) =>
 
 interface Props {
   breedName: string;
+  /** For a page of its own rather than a card. */
+  large?: boolean;
 }
 
-const NextSteps = ({ breedName }: Props) => {
+const NextSteps = ({ breedName, large }: Props) => {
   const links = [
     { label: copy.findRescue, query: `${breedName} dog rescue near me` },
     { label: copy.findBreeder, query: `${breedName} dog breeder near me` },
@@ -43,6 +45,7 @@ const NextSteps = ({ breedName }: Props) => {
       {links.map(({ label, query }) => (
         <SearchLink
           key={label}
+          $large={large}
           href={getSearchLink(query)}
           target="_blank"
           rel="noopener noreferrer"

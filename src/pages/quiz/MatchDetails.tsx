@@ -76,7 +76,7 @@ const BreedLink = styled(Link)<{ $highlighted?: boolean }>`
     $highlighted ? "var(--bg-blue)" : "var(--bg)"};
   color: var(--main);
   font-family: "Kumbh Sans", sans-serif;
-  font-size: 1.6rem;
+  font-size: 1.8rem;
   font-weight: 650;
 `;
 
