@@ -49,15 +49,18 @@ const GlobalStyle = createGlobalStyle`
         font-optical-sizing: auto;
     }
 
+    :focus-visible {
+        outline: solid 3px var(--main);
+        outline-offset: 2px;
+    }
+
     button {
         background: none;
         border: none;
-        outline: none;
     }
     
     input {
         border: none;
-        outline: none;
         background: none;
         -moz-appearance: textfield;
         appearance: textfield;

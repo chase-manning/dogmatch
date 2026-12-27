@@ -1,7 +1,7 @@
 import styled from "styled-components";
 
 import tooltip from "../assets/tooltip.svg";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 const TooltipContent = styled.div<{ $top: number }>`
   position: absolute;
@@ -33,6 +33,12 @@ const TooltipText = styled.div`
   font-weight: 500;
 `;
 
+const Trigger = styled.button`
+  display: flex;
+  border-radius: 50%;
+  cursor: pointer;
+`;
+
 const StyledTooltip = styled.span<{ $span?: boolean }>`
   position: relative;
   margin-left: 0.8rem;
@@ -42,10 +48,8 @@ const StyledTooltip = styled.span<{ $span?: boolean }>`
   align-items: center;
   justify-content: center;
 
-  &:hover {
-    ${TooltipContent} {
-      display: flex;
-    }
+  &:hover ${TooltipContent}, ${Trigger}:focus-visible + ${TooltipContent} {
+    display: flex;
   }
 `;
 
@@ -61,19 +65,32 @@ interface Props {
 const Tooltip = ({ children, span }: Props) => {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const [tooltipTop, setTooltipTop] = useState(0);
+  const contentId = useId();
+
+  const updateTop = () => {
+    const offsetTop = tooltipRef?.current?.offsetTop || 0;
+    const pixelsFromTop = offsetTop - window.scrollY;
+    setTooltipTop(pixelsFromTop);
+  };
 
   return (
     <StyledTooltip
       $span={span}
       ref={tooltipRef}
-      onClick={() => {
-        const offsetTop = tooltipRef?.current?.offsetTop || 0;
-        const pixelsFromTop = offsetTop - window.scrollY;
-        setTooltipTop(pixelsFromTop);
-      }}
+      onClick={updateTop}
+      onFocus={updateTop}
     >
-      <Icon src={tooltip} alt="tooltip" />
-      <TooltipContent $top={tooltipTop}>
+      <Trigger
+        type="button"
+        aria-label="Info"
+        aria-describedby={contentId}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
+        }}
+      >
+        <Icon src={tooltip} alt="" />
+      </Trigger>
+      <TooltipContent id={contentId} $top={tooltipTop}>
         {typeof children === "string"
           ? children
               .split("\n")
