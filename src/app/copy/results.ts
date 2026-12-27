@@ -2,7 +2,7 @@
 const copy = {
   // Why a breed matched
   fits: "Matches on",
-  miss: "Weakest match",
+  miss: "Differs most on",
   learnMore: (breed: string) => `Read about ${breed}`,
   healthNote: "Read the health note",
 
@@ -23,7 +23,7 @@ const copy = {
   sharedHeader: "Dog breed quiz results",
   sharedIntro:
     "Someone shared their dogmatch results with you. Take the free quiz to find yours.",
-  sharedEmptyHeader: "No matches in this link",
+  sharedEmptyHeader: "Couldn't read these quiz results",
   sharedEmptyIntro:
     "This link may be cut off or mistyped. You can take the dogmatch quiz yourself.",
   takeQuiz: "Take the quiz",

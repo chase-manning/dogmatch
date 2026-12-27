@@ -19,7 +19,7 @@ const copy = {
   },
   noSearchMatch: (search: string) =>
     `No breeds match "${search.trim()}". Try another name or clear your search.`,
-  noFilterMatch: "No breeds match these filters. Try removing a few.",
+  noFilterMatch: "No breeds match. Try changing or removing a filter.",
   noHeaderMatch: "No matching breeds",
 };
 
