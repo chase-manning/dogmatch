@@ -1,7 +1,9 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigationType, useParams } from "react-router-dom";
 import styled from "styled-components";
 import useDogs from "../../app/use-dogs";
-import { NOT_FOUND_PATH } from "../../app/paths";
+import useIsMobile from "../../app/use-is-mobile";
+import { fill } from "../../app/site.mjs";
+import copy from "../../app/copy/site.json";
 import BreedHeader from "./BreedHeader";
 import Stat from "../../components/Stat";
 
@@ -17,7 +19,8 @@ import Skeleton from "../../components/Skeleton";
 import Rating from "../../components/Rating";
 import YouMayAlsoLike from "./YouMayAlsoLike";
 import Seo from "../../components/Seo";
-import getDogName from "../../app/dog-name";
+import LoadError from "../../components/LoadError";
+import NotFoundPage from "../not-found-page/NotFoundPage";
 import MobileYouMayAlsoLike from "./MobileYouMayAlsoLike";
 
 type Maintenance = "low" | "medium" | "high";
@@ -85,6 +88,7 @@ const Header = styled.h2`
 
   @media (max-width: 900px) {
     font-size: 3rem;
+    text-align: center;
     margin: auto;
     margin-bottom: 2.7rem;
   }
@@ -98,7 +102,8 @@ const SectionColumn = styled.div`
 
   @media (max-width: 900px) {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    column-gap: 1rem;
     width: 100%;
     margin-bottom: 2rem;
   }
@@ -161,8 +166,8 @@ const StyledMaintenance = styled.div<{ $maintenance: Maintenance }>`
   @media (max-width: 900px) {
     width: 100%;
 
-    // Take up two grid items
-    grid-column: span 2;
+    // Take up the whole row
+    grid-column: 1 / -1;
   }
 `;
 
@@ -177,6 +182,19 @@ const AboutContainer = styled.div`
   }
 `;
 
+const Sources = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  font-size: 2rem;
+`;
+
+const Source = styled.a`
+  font-size: 2rem;
+  color: var(--main);
+  text-decoration: underline;
+`;
+
 const AboutBreed = styled.p`
   font-size: 2.8rem;
   font-weight: 400;
@@ -189,11 +207,12 @@ const AboutBreed = styled.p`
 
 const BreedPage = () => {
   const breedId = useParams().breed;
-  const { dogs, loading } = useDogs();
-  const navigate = useNavigate();
+  const { dogs, error, retry } = useDogs();
+  const isMobile = useIsMobile();
+  const isFirstPage = useNavigationType() === "POP";
 
   const dog = dogs.find((dog) => dog.id === breedId);
-  if (!dog && !loading) navigate(NOT_FOUND_PATH);
+  if (!dog && dogs.length > 0) return <NotFoundPage />;
 
   const getAverageMaintenance = (dog: any) => {
     const averageMaintenance = dog
@@ -219,17 +238,21 @@ const BreedPage = () => {
       : "medium"
     : "low";
 
+  if (error) return <LoadError onRetry={retry} />;
+
   return (
     <StyledBreed>
-      {breedId && (
+      {dog ? (
         <Seo
-          title={`${getDogName(breedId)} Dog Breed Information`}
-          description={`Learn more about the ${getDogName(
-            breedId
-          )} dog breed, including its characteristics, care requirements, and behavioral traits.`}
+          title={fill(copy.breedTitle, { name: dog.general.name })}
+          description={dog.general.shortDescription}
+          image={dog.images.small.outdoors}
         />
+      ) : (
+        // The first page arrives with this breed's own title already in place
+        !isFirstPage && <Seo {...copy.pages["/"]} />
       )}
-      <BreedHeader dog={dog ?? null} />
+      <BreedHeader key={dog?.id} dog={dog ?? null} />
       <Sections>
         <Section>
           <HeaderSection>
@@ -479,6 +502,22 @@ const BreedPage = () => {
             />
           </RatingColumn>
         </Section>
+        {dog?.health && (
+          <Section>
+            <AboutContainer>
+              <Header>Health</Header>
+              <AboutBreed>{dog.health.note}</AboutBreed>
+              <Sources>
+                Sources:
+                {dog.health.sources.map(({ title, url }) => (
+                  <Source key={url} href={url} target="_blank" rel="noopener">
+                    {title}
+                  </Source>
+                ))}
+              </Sources>
+            </AboutContainer>
+          </Section>
+        )}
         <Section>
           <AboutContainer>
             {dog ? (
@@ -503,8 +542,12 @@ const BreedPage = () => {
           </AboutContainer>
         </Section>
       </Sections>
-      <YouMayAlsoLike dog={dog ?? null} />
-      <MobileYouMayAlsoLike dog={dog ?? null} />
+      {/* NextSteps goes here */}
+      {isMobile ? (
+        <MobileYouMayAlsoLike dog={dog ?? null} />
+      ) : (
+        <YouMayAlsoLike dog={dog ?? null} />
+      )}
     </StyledBreed>
   );
 };

@@ -187,14 +187,15 @@ const BreedHeader = ({ dog }: Props) => {
     movingRight: boolean;
     current: number;
   }>({ movingRight: true, current: 0 });
-  const [loopInterval, setLoopInterval] = useState<NodeJS.Timeout | null>(null);
+  const [autoplay, setAutoplay] = useState(true);
+  const [firstLoaded, setFirstLoaded] = useState(false);
 
   const nextImage = () => {
     setIndexes((prev) => ({
       movingRight: true,
       current: (prev.current + 1) % imageTypes.length,
     }));
-    loopInterval && clearInterval(loopInterval);
+    setAutoplay(false);
   };
 
   const previousImage = () => {
@@ -202,24 +203,23 @@ const BreedHeader = ({ dog }: Props) => {
       movingRight: false,
       current: (prev.current - 1 + imageTypes.length) % imageTypes.length,
     }));
-    loopInterval && clearInterval(loopInterval);
+    setAutoplay(false);
   };
 
   useEffect(() => {
-    const interval_ = setInterval(() => {
+    if (!firstLoaded || !autoplay) return;
+
+    const interval = setInterval(() => {
       setIndexes((prev) => ({
         movingRight: true,
         current: (prev.current + 1) % imageTypes.length,
       }));
     }, IMAGE_SCROLL_INTERVAL);
-    setLoopInterval(interval_);
 
     return () => {
-      if (interval_) clearInterval(interval_);
+      clearInterval(interval);
     };
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [firstLoaded, autoplay, imageTypes.length]);
 
   return (
     <StyledBreedHeader>
@@ -242,11 +242,17 @@ const BreedHeader = ({ dog }: Props) => {
                 const isLeft = index === current - 1 || index === current + 2;
                 const isRight = index === current + 1 || index === current - 2;
                 const isCenter = index === current;
+
+                // The first photo gets the whole connection to itself
+                if (!firstLoaded && index !== 0 && !isCenter) return null;
+
                 return (
                   <Image
                     key={imageType}
                     src={dog.images.large[imageType]}
                     alt={getImageAlt(dog, imageType)}
+                    onLoad={() => setFirstLoaded(true)}
+                    onError={() => setFirstLoaded(true)}
                     $left={isLeft}
                     $right={isRight}
                     style={{
@@ -268,14 +274,14 @@ const BreedHeader = ({ dog }: Props) => {
                 direction="left"
                 aria-label="Previous image"
               >
-                <ButtonIcon src={arrow} direction="left" />
+                <ButtonIcon src={arrow} alt="" direction="left" />
               </Button>
               <Button
                 onClick={nextImage}
                 direction="right"
                 aria-label="Next image"
               >
-                <ButtonIcon src={arrow} direction="right" />
+                <ButtonIcon src={arrow} alt="" direction="right" />
               </Button>
             </>
           ) : (

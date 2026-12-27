@@ -6,8 +6,11 @@ import { useEffect, useState } from "react";
 
 import arrow from "../../assets/arrow.svg";
 import dogSimilarity from "../../app/dog-similarity";
+import { fill } from "../../app/site.mjs";
+import copy from "../../app/copy/site.json";
 
 const DOGS = 4;
+const PAGES = 3;
 
 const StyledYouMayAlsoLike = styled.div`
   position: relative;
@@ -16,10 +19,6 @@ const StyledYouMayAlsoLike = styled.div`
   padding: 10rem 0;
   margin-bottom: 4rem;
   align-items: center;
-
-  @media (max-width: 900px) {
-    display: none;
-  }
 `;
 
 const Header = styled.h2`
@@ -102,22 +101,35 @@ const YouMayAlsoLike = ({ dog }: Props) => {
         ))}
       </Dogs>
       <PageIndicators>
-        {[0, 1, 2].map((index) => (
+        {Array.from({ length: PAGES }, (_, index) => (
           <PageIndicator
             key={index}
             $active={index === page}
+            aria-label={fill(copy.carousel.page, {
+              page: index + 1,
+              pages: PAGES,
+            })}
+            aria-current={index === page}
             onClick={() => setPage(index)}
           />
         ))}
       </PageIndicators>
       {page !== 0 && (
-        <Button onClick={() => setPage((prev) => prev - 1)} direction="left">
-          <ButtonIcon src={arrow} direction="left" />
+        <Button
+          onClick={() => setPage((prev) => prev - 1)}
+          direction="left"
+          aria-label={copy.carousel.previous}
+        >
+          <ButtonIcon src={arrow} alt="" direction="left" />
         </Button>
       )}
-      {page !== 2 && (
-        <Button onClick={() => setPage((prev) => prev + 1)} direction="right">
-          <ButtonIcon src={arrow} direction="right" />
+      {page !== PAGES - 1 && (
+        <Button
+          onClick={() => setPage((prev) => prev + 1)}
+          direction="right"
+          aria-label={copy.carousel.next}
+        >
+          <ButtonIcon src={arrow} alt="" direction="right" />
         </Button>
       )}
     </StyledYouMayAlsoLike>
