@@ -1,20 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head> 
+  <head>
     <!-- Config -->
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-
-    <!-- Socials -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <!-- <meta name="twitter:site" content="@TODO" /> -->
-    <meta name="twitter:title" content="dogmatch" />
-    <meta name="twitter:image" content="https://dogmatch.me/og-image.png" />
-    <meta property="og:image" content="https://dogmatch.me/og-image.png" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,16 +15,39 @@
     <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,100..900;1,100..900&family=Kumbh+Sans:wght@100..900&display=swap" rel="stylesheet">
 
     <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1TBZJXPJF4"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+
+      // Addresses are sent without their query, which can hold searches and
+      // shared results. Google also reports every change to the address bar
+      // by itself, always with the query, so those reports are dropped.
+      // PageViews.tsx sends one for each move to another page instead.
+      // It also sends q, s, search, query and keyword as searches, which can't be
+      // stopped from here, so no page may use those names in its address.
+      function withoutHistory(push) {
+        return function(item) {
+          if (item && /^gtm\.historyChange/.test(item.event)) return;
+          return push.apply(dataLayer, arguments);
+        };
+      }
+      var dataLayerPush = withoutHistory(dataLayer.push);
+      Object.defineProperty(dataLayer, 'push', {
+        get: function() { return dataLayerPush; },
+        set: function(push) { dataLayerPush = withoutHistory(push); }
+      });
+
+      gtag('set', {
+        page_location: location.origin + location.pathname,
+        page_referrer: document.referrer.split('?')[0]
+      });
       gtag('js', new Date());
       gtag('config', 'G-1TBZJXPJF4');
     </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1TBZJXPJF4"></script>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript></noscript>
     <div id="root"></div>
   </body>
 </html>
