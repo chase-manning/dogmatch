@@ -1,31 +1,35 @@
-// Visitor-facing wording for this area. TODO-COPY marks text not yet written.
+// Visitor-facing wording for quiz results and shared results.
 const copy = {
   // Why a breed matched
-  fits: "TODO-COPY Fits your answers",
-  miss: "TODO-COPY Fits least",
-  learnMore: (breed: string) => `TODO-COPY More about ${breed}`,
-  healthNote: "TODO-COPY Read the health note",
+  fits: "Matches on",
+  miss: "Weakest match",
+  learnMore: (breed: string) => `Read about ${breed}`,
+  healthNote: "Read the health note",
 
   // Next steps
-  findRescue: "TODO-COPY Find a rescue",
-  findBreeder: "TODO-COPY Find a breeder",
-  retake: "TODO-COPY Take it again",
+  findRescue: "Search rescues",
+  findBreeder: "Search breeders",
+  retake: "Retake the quiz",
 
   // Sharing
   share: "Share",
-  shareTitle: "TODO-COPY dogmatch results",
-  shareText: (breed: string) => `TODO-COPY Top dog match: ${breed}`,
-  linkCopied: "TODO-COPY Link copied",
-  copyByHand: "TODO-COPY Copy this link to share it",
+  shareTitle: "dogmatch quiz results",
+  shareText: (breed: string) =>
+    `Top match on dogmatch: ${breed}. See the rest of the quiz results:`,
+  linkCopied: "Link copied",
+  copyByHand: "Select and copy this link",
 
   // The page a shared link opens
-  sharedTitle: "TODO-COPY Shared dogmatch results",
-  sharedDescription: "TODO-COPY Dog breeds matched by the dogmatch quiz",
-  sharedHeader: "TODO-COPY Someone shared their dog matches with you",
-  sharedIntro: "TODO-COPY Take the quiz to find out which dogs suit you",
-  sharedEmptyHeader: "TODO-COPY There are no matches in this link",
-  sharedEmptyIntro: "TODO-COPY Take the quiz to get your own matches",
-  takeQuiz: "TODO-COPY Take the quiz",
+  sharedTitle: "Shared quiz results | dogmatch",
+  sharedDescription:
+    "See which dog breeds matched in this dogmatch quiz, with photos and match percentages, or take the free quiz yourself.",
+  sharedHeader: "Dog breed quiz results",
+  sharedIntro:
+    "Someone shared their dogmatch results with you. Take the free quiz to find yours.",
+  sharedEmptyHeader: "No matches in this link",
+  sharedEmptyIntro:
+    "This link may be cut off or mistyped. You can take the dogmatch quiz yourself.",
+  takeQuiz: "Take the quiz",
 };
 
 export default copy;
