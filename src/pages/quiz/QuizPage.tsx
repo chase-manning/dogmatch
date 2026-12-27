@@ -5,14 +5,23 @@ import getQuizData, {
   QuizType,
   buildNonVisualSections,
   buildVisualSection,
+  reconcileQuiz,
 } from "./quiz-data";
 import useDogs from "../../app/use-dogs";
 
 import ProgressBar from "./ProgressBar";
 import Results from "./Results";
-import dogRating, { coupleDogRating } from "../../app/dog-rating";
+import dogRating, {
+  canShowResults,
+  coupleDogRating,
+} from "../../app/dog-rating";
 import QuizContent from "./QuizContent";
-import { writeQuizDataCache } from "../../app/quiz-data-cache";
+import TooFewAnswers from "./TooFewAnswers";
+import { getQuizDataCache, writeQuizDataCache } from "../../app/quiz-data-cache";
+import triggerEvent, {
+  COMPLETE_QUIZ_EVENT,
+  START_QUIZ_EVENT,
+} from "../../app/trigger-event";
 import Seo from "../../components/Seo";
 
 const StyledQuizPage = styled.div`
@@ -27,85 +36,83 @@ const StyledQuizPage = styled.div`
 
 const QuizPage = () => {
   const { dogs } = useDogs();
-  const [quiz, setQuiz] = useState<QuizType | null>(null);
+  // Until a quiz is started this is the saved one, exactly as it was stored.
+  const [quiz, setQuiz] = useState(getQuizDataCache);
   const [started, setStarted] = useState(false);
 
-  const isCouple = quiz?.mode === "couple";
+  const hasResults =
+    started && !!quiz && quiz.showResults && canShowResults(quiz);
 
-  const coupleResult = useMemo(
+  const coupleRatings = useMemo(
     () =>
-      quiz && isCouple && quiz.person2Sections && quiz.person2VisualSection
-        ? coupleDogRating(dogs, quiz)
-        : null,
-    [dogs, quiz, isCouple]
+      hasResults && quiz.mode === "couple" ? coupleDogRating(dogs, quiz) : null,
+    [dogs, quiz, hasResults]
   );
 
-  const dogRatings = quiz
-    ? coupleResult
-      ? coupleResult.combined
-      : dogRating(dogs, quiz)
-    : {};
-
-  const startNewQuiz = () => {
-    writeQuizDataCache(null);
-    setQuiz(getQuizData(dogs));
+  const start = (newQuiz: QuizType) => {
+    setQuiz({ ...newQuiz, started: true });
     setStarted(true);
   };
 
-  const startCoupleQuiz = (names: [string, string]) => {
+  const startNewQuiz = (names?: [string, string]) => {
     writeQuizDataCache(null);
-    const baseQuiz = getQuizData(dogs);
-    const coupleQuiz: QuizType = {
-      ...baseQuiz,
-      mode: "couple",
-      coupleNames: names,
-      couplePhase: "person1",
-      person2Sections: buildNonVisualSections(dogs),
-      person2VisualSection: buildVisualSection(dogs),
-      started: true,
-    };
-    setQuiz(coupleQuiz);
-    setStarted(true);
+    const newQuiz = getQuizData(dogs);
+    if (names) {
+      newQuiz.mode = "couple";
+      newQuiz.coupleNames = names;
+      newQuiz.couplePhase = "person1";
+      newQuiz.person2Sections = buildNonVisualSections(dogs);
+      newQuiz.person2VisualSection = buildVisualSection(dogs);
+    }
+    triggerEvent(START_QUIZ_EVENT, { mode: newQuiz.mode });
+    start(newQuiz);
   };
 
-  useEffect(() => {
-    setQuiz(getQuizData(dogs));
-  }, [dogs]);
-
-  useEffect(() => {
+  const continueQuiz = () => {
     if (!quiz) return;
-    if (!quiz.started) return;
-    writeQuizDataCache(quiz);
-  }, [quiz]);
+    start({
+      ...reconcileQuiz(quiz, dogs),
+      // Quizzes finished before this was recorded have already been counted.
+      completed: quiz.completed || (quiz.showResults && canShowResults(quiz)),
+    });
+  };
+
+  const updateQuiz = (newQuiz: QuizType) => {
+    const justCompleted =
+      newQuiz.showResults && !newQuiz.completed && canShowResults(newQuiz);
+    if (justCompleted)
+      triggerEvent(COMPLETE_QUIZ_EVENT, { mode: newQuiz.mode });
+    setQuiz(justCompleted ? { ...newQuiz, completed: true } : newQuiz);
+  };
+
+  useEffect(() => {
+    if (quiz && started) writeQuizDataCache(quiz);
+  }, [quiz, started]);
 
   return (
     <StyledQuizPage>
       <Seo title="dogmatch Quiz" description="Find your perfect dog match!" />
-      <ProgressBar quiz={quiz} setQuiz={setQuiz} />
-      {quiz && started && !quiz.showResults && (
-        <QuizContent quiz={quiz} setQuiz={setQuiz} />
-      )}
-
-      {(!quiz || !started) && (
+      {quiz && started ? (
+        <>
+          <ProgressBar quiz={quiz} setQuiz={updateQuiz} />
+          {hasResults ? (
+            <Results
+              ratings={coupleRatings?.combined ?? dogRating(dogs, quiz)}
+              show
+              quiz={quiz}
+              coupleRatings={coupleRatings}
+            />
+          ) : quiz.showResults ? (
+            <TooFewAnswers quiz={quiz} setQuiz={updateQuiz} />
+          ) : (
+            <QuizContent quiz={quiz} setQuiz={updateQuiz} />
+          )}
+        </>
+      ) : (
         <QuizIntro
-          quiz={quiz}
-          start={() => {
-            if (!quiz) return;
-            let newQuiz = { ...quiz };
-            newQuiz.started = true;
-            setQuiz(newQuiz);
-            setStarted(true);
-          }}
+          hasSavedQuiz={!!quiz}
+          continueQuiz={continueQuiz}
           startNewQuiz={startNewQuiz}
-          startCoupleQuiz={startCoupleQuiz}
-        />
-      )}
-      {quiz && started && quiz.showResults && (
-        <Results
-          ratings={dogRatings}
-          show={quiz.showResults}
-          quiz={quiz}
-          coupleRatings={coupleResult}
         />
       )}
     </StyledQuizPage>

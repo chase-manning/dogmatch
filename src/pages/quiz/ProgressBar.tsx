@@ -1,9 +1,10 @@
 import styled from "styled-components";
-import { QuizType } from "./quiz-data";
+import { CouplePhase, QuizType } from "./quiz-data";
 import quizCompletionPercent from "../../app/quiz-completion-percent";
 import { useEffect, useRef, useState } from "react";
 import drop from "../../assets/drop.svg";
-import triggerEvent, { COMPLETE_QUIZ_EVENT } from "../../app/trigger-event";
+import { canShowResults } from "../../app/dog-rating";
+import { getActiveSection } from "../../app/quiz-progress";
 
 const Container = styled.div`
   position: relative;
@@ -162,23 +163,56 @@ const PercentageIndicator = styled.div`
   font-family: "Jost", sans-serif;
 `;
 
-interface PhaseInfo {
-  label: string;
+// A couple's four steps, and the handoff that follows each one.
+const COUPLE_STEPS: CouplePhase[] = [
+  "person1",
+  "person2",
+  "person1Visual",
+  "person2Visual",
+];
+const HANDOFFS: CouplePhase[] = ["handoff1", "handoff2", "handoff3"];
+
+interface Progress {
+  labels: string[];
+  /** The step on screen, and how much of it is done, from 0 to 1. */
+  current: number;
   percent: number;
-  isActive: boolean;
-  isPast: boolean;
 }
 
+const getProgress = (quiz: QuizType): Progress => {
+  const { sections, sectionIndex, coupleNames, couplePhase } = quiz;
+  const sectionPercent = quizCompletionPercent(getActiveSection(quiz));
+
+  if (!couplePhase)
+    return {
+      labels: sections.map(({ label }) => label),
+      current: sectionIndex,
+      percent: sectionPercent,
+    };
+
+  const [name1, name2] = coupleNames ?? ["Person 1", "Person 2"];
+  const labels = [name1, name2, `${name1} photos`, `${name2} photos`];
+  if (HANDOFFS.includes(couplePhase))
+    return { labels, current: HANDOFFS.indexOf(couplePhase), percent: 1 };
+
+  const isQuestions = couplePhase === "person1" || couplePhase === "person2";
+  return {
+    labels,
+    current: COUPLE_STEPS.indexOf(couplePhase),
+    percent: isQuestions
+      ? (sectionIndex + sectionPercent) / (sections.length - 1)
+      : sectionPercent,
+  };
+};
+
 interface Props {
-  quiz: QuizType | null;
+  quiz: QuizType;
   setQuiz: (quiz: QuizType) => void;
 }
 
 const ProgressBar = ({ quiz, setQuiz }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFixed, setIsFixed] = useState(false);
-
-  const isCouple = quiz?.mode === "couple";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -197,285 +231,25 @@ const ProgressBar = ({ quiz, setQuiz }: Props) => {
     };
   }, []);
 
-  if (!isCouple) {
-    const totalSections = quiz ? quiz.sections.length : 5;
+  const isCouple = quiz.mode === "couple";
+  const isFinished = quiz.showResults && canShowResults(quiz);
+  const { labels, current, percent } = getProgress(quiz);
+  const totalPercent = isFinished
+    ? 100
+    : ((current + percent) / labels.length) * 100;
 
-    const setSectionIndex = (i: number) => {
-      if (!quiz) return;
-      let newQuiz = { ...quiz };
-      newQuiz.sectionIndex = i;
-      newQuiz.showResults = false;
-      setQuiz(newQuiz);
-    };
-
-    const percentComplete = quiz
-      ? quiz.showResults
-        ? 1
-        : quizCompletionPercent(quiz.sections[quiz.sectionIndex])
-      : 0;
-
-    return (
-      <Container ref={containerRef}>
-        <StyledProgressBar $fixed={isFixed}>
-          <Content>
-            <ContentInner>
-              <ContentInnerInner>
-                {quiz?.sections.map((section, index) => {
-                  const sectionComplete = quiz.showResults
-                    ? 1
-                    : quiz
-                    ? quizCompletionPercent(section)
-                    : 0;
-                  return (
-                    <Line
-                      key={index}
-                      $percent={
-                        quiz.showResults
-                          ? 1
-                          : quiz.sectionIndex > index
-                          ? 1
-                          : quiz.sectionIndex < index
-                          ? 0
-                          : sectionComplete
-                      }
-                    />
-                  );
-                })}
-                {quiz?.sections.map((section, index) => {
-                  return (
-                    <Dot
-                      key={`dot-${index}`}
-                      style={{
-                        left: `${(index / totalSections) * 100}%`,
-                      }}
-                      $active={quiz.sectionIndex >= index || quiz.showResults}
-                    >
-                      {index}
-                      <Label>{section.label}</Label>
-                      <DotButton
-                        onClick={() => {
-                          setSectionIndex(index);
-                        }}
-                      />
-                    </Dot>
-                  );
-                })}
-                {quiz && (
-                  <PercentIndicatorContainer
-                    style={{
-                      left: `${
-                        quiz.showResults
-                          ? 100
-                          : ((quiz.sectionIndex || 0) / totalSections +
-                              percentComplete / totalSections) *
-                            100
-                      }%`,
-                    }}
-                  >
-                    <PercentageIndicatorImage src={drop} alt="drop" />
-                    <PercentageIndicator>
-                      {Math.round(
-                        quiz.showResults
-                          ? 100
-                          : ((quiz.sectionIndex || 0) / totalSections +
-                              percentComplete / totalSections) *
-                              100
-                      )}
-                      %
-                    </PercentageIndicator>
-                  </PercentIndicatorContainer>
-                )}
-                <Dot
-                  style={{ left: `${100}%` }}
-                  $active={!!quiz && quiz.showResults}
-                >
-                  {quiz ? quiz.sections.length : 0}
-                  <Label>Results</Label>
-                  {quiz && (
-                    <DotButton
-                      onClick={() => {
-                        let newQuiz = { ...quiz };
-                        newQuiz.showResults = true;
-                        triggerEvent(COMPLETE_QUIZ_EVENT);
-                        setQuiz(newQuiz);
-                      }}
-                    />
-                  )}
-                </Dot>
-              </ContentInnerInner>
-            </ContentInner>
-          </Content>
-        </StyledProgressBar>
-      </Container>
-    );
-  }
-
-  const nonVisualCount = quiz ? quiz.sections.length - 1 : 4;
-  const couplePhase = quiz?.couplePhase;
-  const names = quiz?.coupleNames || ["Person 1", "Person 2"];
-
-  const isAfter = (
-    phase: "person1" | "person2" | "person1Visual" | "person2Visual"
-  ): boolean => {
-    if (!couplePhase) return false;
-    const order: Record<string, number> = {
-      person1: 0,
-      handoff1: 1,
-      person2: 2,
-      handoff2: 3,
-      person1Visual: 4,
-      handoff3: 5,
-      person2Visual: 6,
-    };
-    const targetCompleted: Record<string, number> = {
-      person1: 1,
-      person2: 3,
-      person1Visual: 5,
-      person2Visual: 7,
-    };
-    return order[couplePhase] >= targetCompleted[phase];
-  };
-
-  const getCouplePhasePercent = (
-    phase: "person1" | "person2" | "person1Visual" | "person2Visual"
-  ): number => {
-    if (!quiz) return 0;
-    if (quiz.showResults) return 1;
-    if (phase === "person1") {
-      if (couplePhase === "person1") {
-        const sectionPercent = quizCompletionPercent(
-          quiz.sections[quiz.sectionIndex]
-        );
-        return (quiz.sectionIndex + sectionPercent) / nonVisualCount;
-      }
-      return isAfter("person1") ? 1 : 0;
+  const openStep = (index: number) => {
+    if (!isCouple) {
+      setQuiz({ ...quiz, sectionIndex: index, showResults: false });
+      return;
     }
-    if (phase === "person2") {
-      if (couplePhase === "person2" && quiz.person2Sections) {
-        const sectionPercent = quizCompletionPercent(
-          quiz.person2Sections[quiz.sectionIndex]
-        );
-        return (quiz.sectionIndex + sectionPercent) / nonVisualCount;
-      }
-      return isAfter("person2") ? 1 : 0;
-    }
-    if (phase === "person1Visual") {
-      if (couplePhase === "person1Visual") {
-        const visualSection = quiz.sections[quiz.sections.length - 1];
-        return quizCompletionPercent(visualSection);
-      }
-      return isAfter("person1Visual") ? 1 : 0;
-    }
-    if (phase === "person2Visual") {
-      if (couplePhase === "person2Visual" && quiz.person2VisualSection) {
-        return quizCompletionPercent(quiz.person2VisualSection);
-      }
-      return isAfter("person2Visual") ? 1 : 0;
-    }
-    return 0;
-  };
-
-  const phases: PhaseInfo[] = [
-    {
-      label: names[0],
-      percent: getCouplePhasePercent("person1"),
-      isActive:
-        couplePhase === "person1" ||
-        isAfter("person1") ||
-        !!quiz?.showResults,
-      isPast: isAfter("person1") || !!quiz?.showResults,
-    },
-    {
-      label: names[1],
-      percent: getCouplePhasePercent("person2"),
-      isActive:
-        couplePhase === "person2" ||
-        isAfter("person2") ||
-        !!quiz?.showResults,
-      isPast: isAfter("person2") || !!quiz?.showResults,
-    },
-    {
-      label: `${names[0]} photos`,
-      percent: getCouplePhasePercent("person1Visual"),
-      isActive:
-        couplePhase === "person1Visual" ||
-        isAfter("person1Visual") ||
-        !!quiz?.showResults,
-      isPast: isAfter("person1Visual") || !!quiz?.showResults,
-    },
-    {
-      label: `${names[1]} photos`,
-      percent: getCouplePhasePercent("person2Visual"),
-      isActive:
-        couplePhase === "person2Visual" || !!quiz?.showResults,
-      isPast: !!quiz?.showResults,
-    },
-  ];
-
-  const segmentCount = phases.length;
-
-  const currentPhaseIndex =
-    couplePhase === "person1" || couplePhase === "handoff1"
-      ? 0
-      : couplePhase === "person2" || couplePhase === "handoff2"
-      ? 1
-      : couplePhase === "person1Visual" || couplePhase === "handoff3"
-      ? 2
-      : couplePhase === "person2Visual"
-      ? 3
-      : 0;
-
-  const currentPhaseKey: "person1" | "person2" | "person1Visual" | "person2Visual" =
-    currentPhaseIndex === 0
-      ? "person1"
-      : currentPhaseIndex === 1
-      ? "person2"
-      : currentPhaseIndex === 2
-      ? "person1Visual"
-      : "person2Visual";
-
-  const isOnHandoff =
-    couplePhase === "handoff1" ||
-    couplePhase === "handoff2" ||
-    couplePhase === "handoff3";
-
-  const overallPercent = quiz?.showResults
-    ? 1
-    : isOnHandoff
-    ? (currentPhaseIndex + 1) / segmentCount
-    : (currentPhaseIndex + getCouplePhasePercent(currentPhaseKey)) /
-      segmentCount;
-
-  const canClickPhase = (phaseIndex: number): boolean => {
-    if (phaseIndex === currentPhaseIndex) return true;
-    if (couplePhase === "person1" || couplePhase === "handoff1")
-      return phaseIndex === 0;
-    if (couplePhase === "person2" || couplePhase === "handoff2")
-      return phaseIndex === 1;
-    if (couplePhase === "person1Visual" || couplePhase === "handoff3")
-      return phaseIndex === 2;
-    return phaseIndex === currentPhaseIndex;
-  };
-
-  const handlePhaseClick = (phaseIndex: number) => {
-    if (!quiz) return;
-    if (!canClickPhase(phaseIndex)) return;
-    const newQuiz = { ...quiz };
-    newQuiz.showResults = false;
-    if (phaseIndex === 0) {
-      newQuiz.couplePhase = "person1";
-      newQuiz.sectionIndex = 0;
-    } else if (phaseIndex === 1) {
-      newQuiz.couplePhase = "person2";
-      newQuiz.sectionIndex = 0;
-    } else if (phaseIndex === 2) {
-      newQuiz.couplePhase = "person1Visual";
-      newQuiz.sectionIndex = quiz.sections.length - 1;
-    } else if (phaseIndex === 3) {
-      newQuiz.couplePhase = "person2Visual";
-      newQuiz.sectionIndex = quiz.sections.length - 1;
-    }
-    setQuiz(newQuiz);
+    const isPhotos = index > 1;
+    setQuiz({
+      ...quiz,
+      couplePhase: COUPLE_STEPS[index],
+      sectionIndex: isPhotos ? quiz.sections.length - 1 : 0,
+      showResults: false,
+    });
   };
 
   return (
@@ -484,66 +258,51 @@ const ProgressBar = ({ quiz, setQuiz }: Props) => {
         <Content>
           <ContentInner>
             <ContentInnerInner>
-              {phases.map((phase, index) => (
+              {labels.map((_, index) => (
                 <Line
                   key={index}
                   $percent={
-                    quiz?.showResults
+                    isFinished || index < current
                       ? 1
-                      : phase.isPast
-                      ? 1
-                      : phase.isActive && !phase.isPast
-                      ? phase.percent
+                      : index === current
+                      ? percent
                       : 0
                   }
                 />
               ))}
-              {phases.map((phase, index) => (
+              {labels.map((label, index) => (
                 <Dot
                   key={`dot-${index}`}
-                  style={{
-                    left: `${(index / segmentCount) * 100}%`,
-                  }}
-                  $active={phase.isActive}
+                  style={{ left: `${(index / labels.length) * 100}%` }}
+                  $active={isFinished || index <= current}
                 >
                   {index}
-                  <Label>{phase.label}</Label>
-                  <DotButton onClick={() => handlePhaseClick(index)} />
+                  <Label>{label}</Label>
+                  <DotButton
+                    aria-label={label}
+                    aria-current={
+                      !isFinished && index === current ? "step" : undefined
+                    }
+                    // Couples take turns, so only the current step can be opened.
+                    disabled={isCouple && index !== current}
+                    onClick={() => openStep(index)}
+                  />
                 </Dot>
               ))}
-              {quiz && (
-                <PercentIndicatorContainer
-                  style={{
-                    left: `${
-                      quiz.showResults ? 100 : overallPercent * 100
-                    }%`,
-                  }}
-                >
-                  <PercentageIndicatorImage src={drop} alt="drop" />
-                  <PercentageIndicator>
-                    {Math.round(
-                      quiz.showResults ? 100 : overallPercent * 100
-                    )}
-                    %
-                  </PercentageIndicator>
-                </PercentIndicatorContainer>
-              )}
-              <Dot
-                style={{ left: `${100}%` }}
-                $active={!!quiz && quiz.showResults}
-              >
-                {segmentCount}
+              <PercentIndicatorContainer style={{ left: `${totalPercent}%` }}>
+                <PercentageIndicatorImage src={drop} alt="" />
+                <PercentageIndicator>
+                  {Math.round(totalPercent)}%
+                </PercentageIndicator>
+              </PercentIndicatorContainer>
+              <Dot style={{ left: "100%" }} $active={isFinished}>
+                {labels.length}
                 <Label>Results</Label>
-                {quiz && (
-                  <DotButton
-                    onClick={() => {
-                      let newQuiz = { ...quiz };
-                      newQuiz.showResults = true;
-                      triggerEvent(COMPLETE_QUIZ_EVENT);
-                      setQuiz(newQuiz);
-                    }}
-                  />
-                )}
+                <DotButton
+                  aria-label="Results"
+                  aria-current={isFinished ? "step" : undefined}
+                  onClick={() => setQuiz({ ...quiz, showResults: true })}
+                />
               </Dot>
             </ContentInnerInner>
           </ContentInner>

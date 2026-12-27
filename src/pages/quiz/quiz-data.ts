@@ -51,6 +51,8 @@ export interface QuizType {
   started: boolean;
   /** This quiz's results have already been counted in analytics. */
   completed?: boolean;
+  /** Sections already counted in analytics. */
+  completedSections?: string[];
   sections: SectionType[];
   mode: "solo" | "couple";
   coupleNames?: [string, string];

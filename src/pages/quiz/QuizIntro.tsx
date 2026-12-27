@@ -1,9 +1,8 @@
 import styled from "styled-components";
 import Button from "../../components/Button";
+import LoadError from "../../components/LoadError";
 
 import paws from "../../assets/paws.svg";
-import { QuizType } from "./quiz-data";
-import { START_QUIZ_EVENT } from "../../app/trigger-event";
 import useDogs from "../../app/use-dogs";
 import { useEffect, useState } from "react";
 
@@ -96,7 +95,6 @@ const NameInput = styled.input`
   }
 
   &:focus {
-    outline: none;
     border-color: var(--sub);
   }
 `;
@@ -112,93 +110,85 @@ const BackLink = styled.button`
   border: none;
 `;
 
+type Start = "continue" | "solo" | "couple";
+
 interface Props {
-  quiz: QuizType | null;
-  start: () => void;
-  startNewQuiz: () => void;
-  startCoupleQuiz: (names: [string, string]) => void;
+  hasSavedQuiz: boolean;
+  continueQuiz: () => void;
+  startNewQuiz: (names?: [string, string]) => void;
 }
 
-const QuizIntro = ({ quiz, start, startNewQuiz, startCoupleQuiz }: Props) => {
-  const [startingNewQuiz, setStartingNewQuiz] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const { loading, error } = useDogs();
-  const hasOngoing = quiz && quiz.started;
-
+const QuizIntro = ({ hasSavedQuiz, continueQuiz, startNewQuiz }: Props) => {
+  const { dogs, error, retry } = useDogs();
+  // What was chosen, which has to wait until the breeds have loaded.
+  const [chosen, setChosen] = useState<Start | null>(null);
   const [showNameEntry, setShowNameEntry] = useState(false);
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
-  const [startingCouple, setStartingCouple] = useState(false);
+
+  const hasNames = !!name1.trim() && !!name2.trim();
 
   useEffect(() => {
-    if (loading) return;
-    if (error !== null) return;
-    if (starting) {
-      start();
-      return;
-    }
-    if (startingNewQuiz) {
-      startNewQuiz();
-      return;
-    }
-    if (startingCouple && name1.trim() && name2.trim()) {
-      startCoupleQuiz([name1.trim(), name2.trim()]);
-      return;
-    }
-  }, [
-    loading,
-    starting,
-    startingNewQuiz,
-    startingCouple,
-    startNewQuiz,
-    start,
-    startCoupleQuiz,
-    error,
-    name1,
-    name2,
-  ]);
+    if (dogs.length === 0) return;
+    if (chosen === "continue") continueQuiz();
+    if (chosen === "solo") startNewQuiz();
+    if (chosen === "couple") startNewQuiz([name1.trim(), name2.trim()]);
+    // Runs once: the quiz replaces this screen as soon as it starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dogs.length, chosen]);
 
-  const handleStartCouple = () => {
-    if (!name1.trim() || !name2.trim()) return;
-    if (loading) {
-      setStartingCouple(true);
-    } else {
-      startCoupleQuiz([name1.trim(), name2.trim()]);
-    }
-  };
+  if (error) {
+    return (
+      <StyledQuizIntro>
+        <PawPrints src={paws} alt="" />
+        <Header>Which dog is your perfect match?</Header>
+        <ButtonContainer>
+          <LoadError onRetry={retry} />
+        </ButtonContainer>
+        <div />
+        <div />
+      </StyledQuizIntro>
+    );
+  }
 
   if (showNameEntry) {
     return (
       <StyledQuizIntro>
-        <PawPrints src={paws} alt="paw print assets" />
+        <PawPrints src={paws} alt="" />
         <Header>Who's taking the quiz?</Header>
         <NameInputContainer>
           <NameInput
             placeholder="First person's name"
             value={name1}
             onChange={(e) => setName1(e.target.value)}
+            readOnly={chosen === "couple"}
             autoFocus
           />
           <NameInput
             placeholder="Second person's name"
             value={name2}
             onChange={(e) => setName2(e.target.value)}
+            readOnly={chosen === "couple"}
           />
           <div style={{ marginTop: "1rem", width: "100%" }}>
             <Button
               primary
               wide
-              disabled={
-                !name1.trim() || !name2.trim() || error !== null
-              }
-              loading={startingCouple && loading}
-              action={handleStartCouple}
-              event={START_QUIZ_EVENT}
+              disabled={!hasNames}
+              loading={chosen === "couple"}
+              action={() => setChosen("couple")}
             >
-              {error ? "Error, please refresh page" : "Start quiz together"}
+              Start quiz together
             </Button>
           </div>
-          <BackLink onClick={() => { setStartingCouple(false); setShowNameEntry(false); }}>Go back</BackLink>
+          <BackLink
+            onClick={() => {
+              setChosen(null);
+              setShowNameEntry(false);
+            }}
+          >
+            Go back
+          </BackLink>
         </NameInputContainer>
         <div />
       </StyledQuizIntro>
@@ -207,68 +197,39 @@ const QuizIntro = ({ quiz, start, startNewQuiz, startCoupleQuiz }: Props) => {
 
   return (
     <StyledQuizIntro>
-      <PawPrints src={paws} alt="paw print assets" />
+      <PawPrints src={paws} alt="" />
       <Header>Which dog is your perfect match?</Header>
       <ButtonContainer>
-        {hasOngoing && (
+        {hasSavedQuiz ? (
           <>
             <Button
               wide
-              disabled={error !== null}
-              loading={starting && loading}
-              action={() => {
-                if (loading) {
-                  setStarting(true);
-                } else {
-                  start();
-                }
-              }}
+              loading={chosen === "continue"}
+              action={() => setChosen("continue")}
             >
-              {error
-                ? "Error, please refresh page"
-                : "Continue where you left off"}
+              Continue where you left off
             </Button>
             <Button
               primary
               wide
-              disabled={error !== null}
-              loading={starting && loading}
-              action={() => {
-                if (loading) {
-                  setStartingNewQuiz(true);
-                } else {
-                  startNewQuiz();
-                }
-              }}
-              event={START_QUIZ_EVENT}
+              loading={chosen === "solo"}
+              action={() => setChosen("solo")}
             >
-              {error ? "Error, please refresh page" : "Start a new quiz"}
+              Start a new quiz
             </Button>
           </>
-        )}
-        {!hasOngoing && (
+        ) : (
           <>
             <Button
               wide
               primary
-              disabled={error !== null}
-              loading={starting && loading}
-              action={() => {
-                if (loading) {
-                  setStarting(true);
-                } else {
-                  start();
-                }
-              }}
+              loading={chosen === "solo"}
+              action={() => setChosen("solo")}
             >
-              {error ? "Error, please refresh page" : "Just me"}
+              Just me
             </Button>
-            <Button
-              wide
-              disabled={error !== null}
-              action={() => setShowNameEntry(true)}
-            >
-              {error ? "Error, please refresh page" : "With a partner"}
+            <Button wide action={() => setShowNameEntry(true)}>
+              With a partner
             </Button>
           </>
         )}

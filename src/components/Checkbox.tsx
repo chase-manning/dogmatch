@@ -63,13 +63,14 @@ const OptionImage = styled.img`
 `;
 
 interface Props {
+  labelledBy: string;
   options: string[];
   selected: string[];
   toggle: (option: string) => void;
   images?: Record<string, string>;
 }
 
-const Checkbox = ({ options, selected, toggle, images }: Props) => {
+const Checkbox = ({ labelledBy, options, selected, toggle, images }: Props) => {
   const isMobile = useIsMobile();
 
   const rows: { option: string; selected: boolean }[][] = [];
@@ -91,7 +92,7 @@ const Checkbox = ({ options, selected, toggle, images }: Props) => {
   }
 
   return (
-    <Container>
+    <Container role="group" aria-labelledby={labelledBy}>
       {rows.map((row, index) => (
         <Row key={index}>
           {row.map(({ option, selected }) => {
@@ -99,11 +100,12 @@ const Checkbox = ({ options, selected, toggle, images }: Props) => {
             return (
               <StyledCheckbox
                 key={option}
+                aria-pressed={selected}
                 $selected={selected}
                 $hasImage={!!image}
                 onClick={() => toggle(option)}
               >
-                {image && <OptionImage src={image} alt={option} />}
+                {image && <OptionImage src={image} alt="" />}
                 {option.toLowerCase()}
               </StyledCheckbox>
             );
