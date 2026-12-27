@@ -1,13 +1,12 @@
+import { useEffect, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { DogType } from "../../components/DogContext";
-import DogCard from "../../components/DogCard";
-
-import first from "../../assets/first.svg";
-import second from "../../assets/second.svg";
-import third from "../../assets/third.svg";
 import { DogRatingType, CoupleRatings } from "../../app/dog-rating";
-import { useState } from "react";
 import { BREEDS_PATH } from "../../app/paths";
+import MatchDetails from "./MatchDetails";
+import PlacedDogCard, { Place, PLACES } from "./PlacedDogCard";
+import { QuizType } from "./quiz-data";
+import { formatCouplePercents, formatPercent } from "./result-text";
 
 const turnCardAnimation = keyframes`
   0% {
@@ -25,6 +24,7 @@ const turnCardAnimation = keyframes`
   100% {
     transform: rotateY(180deg);
     opacity: 0;
+    visibility: hidden;
   }
 `;
 
@@ -48,7 +48,10 @@ const revealCardAnimation = keyframes`
 `;
 
 const StyledWinner = styled.div`
-  display: flex;
+  width: 47.7rem;
+`;
+
+const Card = styled.div`
   position: relative;
 `;
 
@@ -116,84 +119,77 @@ const IndividualMatch = styled.div`
   text-align: center;
 `;
 
-const DogCardContainer = styled.div<{ $show: boolean }>`
-  position: relative;
+const CardFront = styled.div<{ $show: boolean }>`
   animation: ${({ $show }) => ($show ? revealCardAnimation : "none")} 0.5s
     forwards;
   opacity: 0;
+  visibility: ${({ $show }) => ($show ? "visible" : "hidden")};
 `;
-
-const Rosette = styled.img`
-  position: absolute;
-  top: -3.8rem;
-  right: -3.8rem;
-  width: 14rem;
-`;
-
-export enum Placement {
-  FIRST = "first",
-  SECOND = "second",
-  THIRD = "third",
-}
 
 interface Props {
   dog: DogType;
-  placement: Placement;
+  place: Place;
   rating: DogRatingType;
+  quiz: QuizType;
   coupleRatings?: CoupleRatings | null;
-  names?: [string, string];
 }
 
-const Winner = ({ dog, placement, rating, coupleRatings, names }: Props) => {
+const Winner = ({ dog, place, rating, quiz, coupleRatings }: Props) => {
   const [show, setShow] = useState(false);
-  const [showing, setShowing] = useState(false);
+  const winnerRef = useRef<HTMLDivElement>(null);
 
-  const icon =
-    placement === Placement.FIRST
-      ? first
-      : placement === Placement.SECOND
-      ? second
-      : third;
+  // The button people pressed is gone, so move them to what it revealed.
+  useEffect(() => {
+    if (show) winnerRef.current?.focus({ preventScroll: true });
+  }, [show]);
 
-  const isCouple = !!coupleRatings && !!names;
-  const p1Percent = isCouple
-    ? Math.round(coupleRatings.person1[dog.id].percent * 100)
-    : 0;
-  const p2Percent = isCouple
-    ? Math.round(coupleRatings.person2[dog.id].percent * 100)
-    : 0;
+  const { label, icon } = PLACES[place];
+  const matchText = `${formatPercent(rating.percent)} match`;
+  const names = quiz.coupleNames;
 
   return (
     <StyledWinner
-      onClick={(e) => {
-        if (showing) {
-          window.open(`${BREEDS_PATH}/${dog.id}`, "_blank")?.focus();
-        } else {
-          setShow(true);
-          setTimeout(() => {
-            setShowing(true);
-          }, 500);
-        }
-      }}
+      ref={winnerRef}
+      role="group"
+      tabIndex={-1}
+      aria-label={
+        show ? `${label}: ${dog.general.name}, ${matchText}` : undefined
+      }
     >
-      <DogCardContainer $show={show}>
-        <DogCard dog={dog} clickCardIndicator />
-        <Rosette src={icon} alt="rosette" />
-      </DogCardContainer>
-      <CardBack $show={show}>
-        <WhiteBorder>
-          <GradientBg>
-            <Icon src={icon} alt="placement icon" />
-            <ClickToReveal>click to reveal</ClickToReveal>
-            <Match>{`${Math.round(rating.percent * 100)}% match`}</Match>
-            {isCouple && (
-              <IndividualMatch>
-                {names[0]}: {p1Percent}% · {names[1]}: {p2Percent}%
-              </IndividualMatch>
-            )}
-          </GradientBg>
-        </WhiteBorder>
-      </CardBack>
+      <Card>
+        <CardFront
+          $show={show}
+          onClickCapture={(e) => {
+            // A new tab keeps the revealed results open.
+            e.preventDefault();
+            window.open(`/${BREEDS_PATH}/${dog.id}`, "_blank");
+          }}
+        >
+          <PlacedDogCard dog={dog} place={place} />
+        </CardFront>
+        <CardBack $show={show} onClick={() => setShow(true)}>
+          <WhiteBorder>
+            <GradientBg>
+              <Icon src={icon} alt={label} />
+              <ClickToReveal>click to reveal</ClickToReveal>
+              <Match>{matchText}</Match>
+              {coupleRatings && names && (
+                <IndividualMatch>
+                  {formatCouplePercents(dog.id, coupleRatings, names)}
+                </IndividualMatch>
+              )}
+            </GradientBg>
+          </WhiteBorder>
+        </CardBack>
+      </Card>
+      {show && (
+        <MatchDetails
+          dog={dog}
+          rating={rating}
+          quiz={quiz}
+          coupleRatings={coupleRatings}
+        />
+      )}
     </StyledWinner>
   );
 };

@@ -1,10 +1,18 @@
 import styled from "styled-components";
 
 import paw from "../../assets/paw.svg";
+import copy from "../../app/copy/results";
 import { DogRatings, CoupleRatings } from "../../app/dog-rating";
-import useDogs from "../../app/use-dogs";
+import explainMatch from "../../app/explain-match";
+import { DogType } from "../../components/DogContext";
 import DogRow from "./DogRow";
+import DogRowHeader from "./DogRowHeader";
 import { QuizType } from "./quiz-data";
+import {
+  formatCouplePercents,
+  formatPercent,
+  formatReasons,
+} from "./result-text";
 
 const StyledTopTenDogs = styled.div`
   display: flex;
@@ -44,44 +52,29 @@ const Header = styled.div`
   }
 `;
 
-const RowHeader = styled.div`
+const Reasons = styled.div`
   display: flex;
-  width: 100%;
-  border-bottom: solid 1px var(--sub);
-  align-items: center;
-  height: 5rem;
-  margin-bottom: 1rem;
-
-  @media (max-width: 900px) {
-    height: 4rem;
-    > div:last-child {
-      display: none;
-    }
-  }
+  flex-wrap: wrap;
+  gap: 0.4rem 3rem;
+  margin-top: 0.4rem;
 `;
 
-const RowItem = styled.div<{ $flex: number }>`
-  flex: ${({ $flex }) => $flex};
-  font-size: 2rem;
-  font-weight: 500;
+const ReasonText = styled.div`
+  font-size: 1.8rem;
   font-family: "Jost", sans-serif;
-
-  @media (max-width: 900px) {
-    font-size: 1.8rem;
-    white-space: nowrap;
-  }
+  overflow-wrap: anywhere;
 `;
 
 interface Props {
+  /** The matches to list, best first. */
+  dogs: DogType[];
   ratings: DogRatings;
   quiz: QuizType;
   coupleRatings?: CoupleRatings | null;
 }
 
-const TopTenDogs = ({ ratings, quiz, coupleRatings }: Props) => {
-  const { dogs } = useDogs();
-
-  if (!dogs) return null;
+const TopTenDogs = ({ dogs, ratings, quiz, coupleRatings }: Props) => {
+  const names = quiz.coupleNames;
 
   return (
     <StyledTopTenDogs>
@@ -89,25 +82,37 @@ const TopTenDogs = ({ ratings, quiz, coupleRatings }: Props) => {
         <Paw src={paw} alt="paw" />
         <Header>Top 10 most compatible dogs</Header>
       </HeaderContainer>
-      <RowHeader>
-        <RowItem $flex={2}>Ranking</RowItem>
-        <RowItem $flex={4}>Breed Name</RowItem>
-        <RowItem $flex={1}>% Match</RowItem>
-        <RowItem $flex={4}>Key Characteristics</RowItem>
-      </RowHeader>
-      {dogs
-        .sort((a, b) => ratings[b.id].percent - ratings[a.id].percent)
-        .slice(0, 10)
-        .map((dog, index) => (
+      <DogRowHeader />
+      {dogs.map((dog, index) => {
+        const { fits, miss } = explainMatch(dog, quiz);
+        return (
           <DogRow
             key={dog.id}
             dog={dog}
-            rating={ratings[dog.id]}
-            quiz={quiz}
             place={index + 1}
-            coupleRatings={coupleRatings}
-          />
-        ))}
+            match={formatPercent(ratings[dog.id].percent)}
+            individualMatch={
+              coupleRatings && names
+                ? formatCouplePercents(dog.id, coupleRatings, names)
+                : undefined
+            }
+            newTab
+          >
+            <Reasons>
+              {fits.length > 0 && (
+                <ReasonText>
+                  {`${copy.fits}: ${formatReasons(fits, names)}`}
+                </ReasonText>
+              )}
+              {miss && (
+                <ReasonText>
+                  {`${copy.miss}: ${formatReasons([miss], names)}`}
+                </ReasonText>
+              )}
+            </Reasons>
+          </DogRow>
+        );
+      })}
     </StyledTopTenDogs>
   );
 };

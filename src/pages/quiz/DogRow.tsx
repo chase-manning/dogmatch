@@ -1,7 +1,6 @@
+import { Link } from "react-router-dom";
 import styled from "styled-components";
 import { DogType } from "../../components/DogContext";
-import { DogRatingType, CoupleRatings } from "../../app/dog-rating";
-import { QuizType } from "./quiz-data";
 
 import gold from "../../assets/gold.svg";
 import silver from "../../assets/silver.svg";
@@ -10,30 +9,24 @@ import white from "../../assets/white.svg";
 import { BREEDS_PATH } from "../../app/paths";
 import getImageAlt from "../../app/image-alt";
 
-const StyledDogRow = styled.a`
+const StyledDogRow = styled.div`
   width: 100%;
   display: flex;
   align-items: center;
-  height: 8.2rem;
+  min-height: 8.2rem;
   position: relative;
+  isolation: isolate;
   margin: 1.6rem 0;
-  cursor: pointer;
 
   @media (max-width: 900px) {
     margin: 0;
-
-    > div:last-child {
-      display: none;
-    }
   }
 `;
 
 const Section = styled.div<{ $flex: number }>`
-  height: 100%;
+  align-self: stretch;
   flex: ${({ $flex }) => $flex};
   position: relative;
-  display: flex;
-  align-items: center;
 `;
 
 const Background = styled.div<{ $even: boolean }>`
@@ -44,6 +37,7 @@ const Background = styled.div<{ $even: boolean }>`
   width: 200%;
   transform: translateX(-50%);
   background: var(--bg-blue);
+  z-index: -1;
 
   @media (max-width: 900px) {
     background: ${({ $even }) => ($even ? "var(--bg)" : "var(--bg-blue)")};
@@ -100,15 +94,38 @@ const Image = styled.img`
   }
 `;
 
-const NameContainer = styled.div`
-  display: flex;
-  flex-direction: column;
+const Body = styled.div`
+  flex: 9;
+  min-width: 0;
+  padding: 1.2rem 0;
+
+  @media (max-width: 900px) {
+    flex: 5;
+  }
 `;
 
-const Name = styled.div`
+const Details = styled.div`
+  display: flex;
+  align-items: center;
+`;
+
+const NameContainer = styled.div`
+  flex: 4;
+  min-width: 0;
+`;
+
+const Name = styled(Link)`
+  color: var(--main);
   font-size: 3.2rem;
   font-weight: 500;
   font-family: "Jost", sans-serif;
+
+  // Makes the whole row clickable without wrapping it in the link.
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
 
   @media (max-width: 900px) {
     font-size: 2.8rem;
@@ -125,14 +142,21 @@ const IndividualMatch = styled.div`
 `;
 
 const Match = styled.div`
+  flex: 1;
   font-size: 3.2rem;
   font-weight: 400;
   font-family: "Jost", sans-serif;
 `;
 
 const KeyAttributes = styled.div`
+  flex: 4;
+  min-width: 0;
   display: flex;
   gap: 2rem;
+
+  @media (max-width: 900px) {
+    display: none;
+  }
 `;
 
 const Attribute = styled.div`
@@ -151,18 +175,27 @@ const Attribute = styled.div`
 
 interface Props {
   dog: DogType;
-  rating: DogRatingType;
-  quiz: QuizType;
   place: number;
-  coupleRatings?: CoupleRatings | null;
+  /** Already formatted, for example "85%". */
+  match: string;
+  /** Each partner's own match, in a couple's results. */
+  individualMatch?: string;
+  /** Opens the breed in a new tab, which keeps this page as it is. */
+  newTab?: boolean;
+  /** Shown under the breed's name. */
+  children?: React.ReactNode;
 }
 
-const DogRow = ({ dog, rating, quiz, place, coupleRatings }: Props) => {
-  const isCouple = quiz.mode === "couple" && !!coupleRatings;
-  const names = quiz.coupleNames;
-
+const DogRow = ({
+  dog,
+  place,
+  match,
+  individualMatch,
+  newTab,
+  children,
+}: Props) => {
   return (
-    <StyledDogRow href={`/${BREEDS_PATH}/${dog.id}`} target="_blank">
+    <StyledDogRow>
       <Background $even={place % 2 === 0} />
       <Section $flex={1}>
         <AwardContainer>
@@ -176,7 +209,7 @@ const DogRow = ({ dog, rating, quiz, place, coupleRatings }: Props) => {
                 ? bronze
                 : white
             }
-            alt="award"
+            alt=""
           />
           <AwardNumber $white={place <= 3}>{place}</AwardNumber>
         </AwardContainer>
@@ -187,28 +220,28 @@ const DogRow = ({ dog, rating, quiz, place, coupleRatings }: Props) => {
           alt={getImageAlt(dog, "outdoors")}
         />
       </Section>
-      <Section $flex={4}>
-        <NameContainer>
-          <Name>{dog.general.name}</Name>
-          {isCouple && names && (
-            <IndividualMatch>
-              {names[0]}: {Math.round(coupleRatings.person1[dog.id].percent * 100)}%
-              {" · "}
-              {names[1]}: {Math.round(coupleRatings.person2[dog.id].percent * 100)}%
-            </IndividualMatch>
-          )}
-        </NameContainer>
-      </Section>
-      <Section $flex={1}>
-        <Match>{Math.round(rating.percent * 100)}%</Match>
-      </Section>
-      <Section $flex={4}>
-        <KeyAttributes>
-          {dog.general.personalityTraits.map((trait) => (
-            <Attribute key={trait}>{trait.toLowerCase()}</Attribute>
-          ))}
-        </KeyAttributes>
-      </Section>
+      <Body>
+        <Details>
+          <NameContainer>
+            <Name
+              to={`/${BREEDS_PATH}/${dog.id}`}
+              target={newTab ? "_blank" : undefined}
+            >
+              {dog.general.name}
+            </Name>
+            {individualMatch && (
+              <IndividualMatch>{individualMatch}</IndividualMatch>
+            )}
+          </NameContainer>
+          <Match>{match}</Match>
+          <KeyAttributes>
+            {dog.general.personalityTraits.map((trait) => (
+              <Attribute key={trait}>{trait.toLowerCase()}</Attribute>
+            ))}
+          </KeyAttributes>
+        </Details>
+        {children}
+      </Body>
     </StyledDogRow>
   );
 };

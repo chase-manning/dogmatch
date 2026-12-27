@@ -1,8 +1,15 @@
 import { forwardRef } from "react";
 import styled from "styled-components";
 import { DogRatings, CoupleRatings } from "../../app/dog-rating";
+import copy from "../../app/copy/results";
+import explainMatch from "../../app/explain-match";
 import { DogType } from "../../components/DogContext";
 import { QuizType } from "./quiz-data";
+import {
+  formatCouplePercents,
+  formatPercent,
+  formatReasons,
+} from "./result-text";
 
 import gold from "../../assets/gold.svg";
 import silver from "../../assets/silver.svg";
@@ -163,6 +170,22 @@ const Thumb = styled.img`
   background: #e6e6e6;
 `;
 
+const Body = styled.div`
+  flex: 5.6;
+`;
+
+const Details = styled.div`
+  display: flex;
+  align-items: center;
+`;
+
+const Reasons = styled.div`
+  font-family: "Jost", sans-serif;
+  font-size: 10px;
+  color: #1d5d9b;
+  margin-top: 3px;
+`;
+
 const NameCell = styled.div`
   flex: 2.2;
   display: flex;
@@ -231,6 +254,7 @@ interface Props {
   ratings: DogRatings;
   quiz: QuizType;
   coupleRatings?: CoupleRatings | null;
+  /** The matches to print, best first. */
   dogs: DogType[];
 }
 
@@ -238,10 +262,6 @@ const PrintableResults = forwardRef<HTMLDivElement, Props>(
   ({ ratings, quiz, coupleRatings, dogs }, ref) => {
     const isCouple = quiz.mode === "couple" && !!coupleRatings;
     const names = quiz.coupleNames;
-
-    const ranked = [...dogs]
-      .sort((a, b) => ratings[b.id].percent - ratings[a.id].percent)
-      .slice(0, 10);
 
     const today = new Date().toLocaleDateString(undefined, {
       year: "numeric",
@@ -285,9 +305,15 @@ const PrintableResults = forwardRef<HTMLDivElement, Props>(
           <HeaderCell $flex={2.6}>Key Characteristics</HeaderCell>
         </TableHeader>
 
-        {ranked.map((dog, index) => {
+        {dogs.map((dog, index) => {
           const place = index + 1;
-          const pct = Math.round(ratings[dog.id].percent * 100);
+          const { fits, miss } = explainMatch(dog, quiz);
+          // Two fits, not three, so the reasons stay on one line.
+          const reasons = [
+            fits.length > 0 &&
+              `${copy.fits}: ${formatReasons(fits.slice(0, 2), names)}`,
+            miss && `${copy.miss}: ${formatReasons([miss], names)}`,
+          ].filter(Boolean);
           return (
             <Row key={dog.id} $even={place % 2 === 1}>
               <RankCell>
@@ -305,23 +331,29 @@ const PrintableResults = forwardRef<HTMLDivElement, Props>(
                   crossOrigin="anonymous"
                 />
               </ThumbCell>
-              <NameCell>
-                <RowName>{dog.general.name}</RowName>
-                {isCouple && names && coupleRatings && (
-                  <RowSubtle>
-                    {names[0]}:{" "}
-                    {Math.round(coupleRatings.person1[dog.id].percent * 100)}%{" · "}
-                    {names[1]}:{" "}
-                    {Math.round(coupleRatings.person2[dog.id].percent * 100)}%
-                  </RowSubtle>
+              <Body>
+                <Details>
+                  <NameCell>
+                    <RowName>{dog.general.name}</RowName>
+                    {names && coupleRatings && (
+                      <RowSubtle>
+                        {formatCouplePercents(dog.id, coupleRatings, names)}
+                      </RowSubtle>
+                    )}
+                  </NameCell>
+                  <PercentCell>
+                    {formatPercent(ratings[dog.id].percent)}
+                  </PercentCell>
+                  <TraitsCell>
+                    {dog.general.personalityTraits.slice(0, 4).map((trait) => (
+                      <Trait key={trait}>{trait.toLowerCase()}</Trait>
+                    ))}
+                  </TraitsCell>
+                </Details>
+                {reasons.length > 0 && (
+                  <Reasons>{reasons.join(" · ")}</Reasons>
                 )}
-              </NameCell>
-              <PercentCell>{pct}%</PercentCell>
-              <TraitsCell>
-                {dog.general.personalityTraits.slice(0, 4).map((trait) => (
-                  <Trait key={trait}>{trait.toLowerCase()}</Trait>
-                ))}
-              </TraitsCell>
+              </Body>
             </Row>
           );
         })}

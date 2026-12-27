@@ -101,6 +101,7 @@ const QuizPage = () => {
               show
               quiz={quiz}
               coupleRatings={coupleRatings}
+              onRetake={() => startNewQuiz(quiz.coupleNames)}
             />
           ) : quiz.showResults ? (
             <TooFewAnswers quiz={quiz} setQuiz={updateQuiz} />

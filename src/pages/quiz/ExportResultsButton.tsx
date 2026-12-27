@@ -1,49 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import styled from "styled-components";
 import { DogRatings, CoupleRatings } from "../../app/dog-rating";
 import { DogType } from "../../components/DogContext";
 import { QuizType } from "./quiz-data";
 import PrintableResults from "./PrintableResults";
+import ResultsButton, { ResultsButtonIcon } from "./ResultsButton";
+import Toast, { useToast } from "../../components/Toast";
 import loadingIcon from "../../assets/ui/loading.svg";
-
-const StyledExportButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  height: 6rem;
-  padding: 0 2.6rem;
-  border-radius: 1rem;
-  background: var(--bg);
-  border: solid 2px var(--main);
-  color: var(--main);
-  font-family: "Jost", sans-serif;
-  font-size: 2rem;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  &:hover:not(:disabled) {
-    background: var(--main);
-    color: var(--bg);
-    svg {
-      stroke: var(--bg);
-    }
-  }
-
-  &:disabled {
-    cursor: progress;
-    opacity: 0.7;
-  }
-`;
-
-const DownloadIcon = styled.svg`
-  width: 2.2rem;
-  height: 2.2rem;
-  stroke: var(--main);
-  transition: stroke 0.15s ease;
-`;
 
 const Spinner = styled.img`
   height: 2.8rem;
@@ -56,22 +19,6 @@ const HiddenWrapper = styled.div`
   pointer-events: none;
   opacity: 0;
   z-index: -1;
-`;
-
-const Toast = styled.div<{ $isError: boolean }>`
-  position: fixed;
-  left: 50%;
-  bottom: 3rem;
-  transform: translateX(-50%);
-  background: ${({ $isError }) => ($isError ? "#DC2660" : "var(--main)")};
-  color: var(--bg);
-  padding: 1.4rem 2.4rem;
-  border-radius: 1rem;
-  font-family: "Jost", sans-serif;
-  font-size: 1.8rem;
-  font-weight: 500;
-  z-index: 10000;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 `;
 
 const slugify = (value: string) =>
@@ -105,8 +52,8 @@ interface Props {
   ratings: DogRatings;
   quiz: QuizType;
   coupleRatings?: CoupleRatings | null;
+  /** The matches to print, best first. */
   dogs: DogType[];
-  topBreedName: string;
 }
 
 const ExportResultsButton = ({
@@ -114,30 +61,11 @@ const ExportResultsButton = ({
   quiz,
   coupleRatings,
   dogs,
-  topBreedName,
 }: Props) => {
   const printableRef = useRef<HTMLDivElement>(null);
-  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rendering, setRendering] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [toast, setToast] = useState<{ message: string; isError: boolean } | null>(
-    null
-  );
-
-  useEffect(() => {
-    return () => {
-      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    };
-  }, []);
-
-  const showToast = (message: string, isError = false) => {
-    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    setToast({ message, isError });
-    toastTimeoutRef.current = setTimeout(() => {
-      setToast(null);
-      toastTimeoutRef.current = null;
-    }, 3500);
-  };
+  const { toast, showToast } = useToast();
 
   const handleExport = async () => {
     if (generating) return;
@@ -194,7 +122,7 @@ const ExportResultsButton = ({
       const imgData = canvas.toDataURL("image/jpeg", 0.95);
       pdf.addImage(imgData, "JPEG", xOffset, yOffset, imgWidth, imgHeight);
 
-      const filename = `dogmatch-${slugify(topBreedName) || "results"}.pdf`;
+      const filename = `dogmatch-${slugify(dogs[0].general.name) || "results"}.pdf`;
       pdf.save(filename);
       showToast("Your results PDF is ready!");
     } catch (err) {
@@ -208,7 +136,7 @@ const ExportResultsButton = ({
 
   return (
     <>
-      <StyledExportButton
+      <ResultsButton
         onClick={handleExport}
         disabled={generating}
         aria-label="Download your match results"
@@ -220,21 +148,15 @@ const ExportResultsButton = ({
           </>
         ) : (
           <>
-            <DownloadIcon
-              viewBox="0 0 24 24"
-              fill="none"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <ResultsButtonIcon>
               <path d="M12 3v12" />
               <path d="m7 10 5 5 5-5" />
               <path d="M5 21h14" />
-            </DownloadIcon>
+            </ResultsButtonIcon>
             Download
           </>
         )}
-      </StyledExportButton>
+      </ResultsButton>
 
       {rendering && (
         <HiddenWrapper aria-hidden>
@@ -248,16 +170,7 @@ const ExportResultsButton = ({
         </HiddenWrapper>
       )}
 
-      {toast && (
-        <Toast
-          $isError={toast.isError}
-          role={toast.isError ? "alert" : "status"}
-          aria-live={toast.isError ? "assertive" : "polite"}
-          aria-atomic="true"
-        >
-          {toast.message}
-        </Toast>
-      )}
+      <Toast toast={toast} />
     </>
   );
 };

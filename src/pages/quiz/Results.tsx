@@ -1,9 +1,14 @@
 import styled from "styled-components";
-import { DogRatings, CoupleRatings } from "../../app/dog-rating";
+import { DogRatings, CoupleRatings, rankDogs } from "../../app/dog-rating";
+import copy from "../../app/copy/results";
+import { buildShareLink, getShareOrigin } from "../../app/share-link";
 import useDogs from "../../app/use-dogs";
 import { useEffect, useState } from "react";
+import Button from "../../components/Button";
 import Loading from "../../components/Loading";
-import Winner, { Placement } from "./Winner";
+import { Place } from "./PlacedDogCard";
+import ShareButton from "./ShareButton";
+import Winner from "./Winner";
 import TopTenDogs from "./TopTenDogs";
 import { QuizType } from "./quiz-data";
 import ExportResultsButton from "./ExportResultsButton";
@@ -14,7 +19,7 @@ const StyledResult = styled.div`
   flex-direction: column;
   align-items: center;
   background: var(--bg);
-  padding: 5rem 0;
+  padding: 5rem;
   max-width: 180rem;
 
   @media (max-width: 900px) {
@@ -51,10 +56,23 @@ const Winners = styled.div`
   display: flex;
   width: 100%;
   justify-content: space-evenly;
+  align-items: flex-start;
 
   @media (max-width: 900px) {
     flex-direction: column;
+    align-items: center;
     gap: 4.5rem;
+  }
+`;
+
+const HeaderButtons = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1.5rem;
+
+  @media (max-width: 900px) {
+    justify-content: center;
   }
 `;
 
@@ -63,14 +81,15 @@ interface Props {
   show: boolean;
   quiz: QuizType;
   coupleRatings?: CoupleRatings | null;
+  /** Starts a new quiz in the same mode, with the same names. */
+  onRetake: () => void;
 }
 
-const Results = ({ ratings, show, quiz, coupleRatings }: Props) => {
+const Results = ({ ratings, show, quiz, coupleRatings, onRetake }: Props) => {
   const { dogs } = useDogs();
   const [loading, setLoading] = useState(true);
 
   const isCouple = quiz.mode === "couple" && !!coupleRatings;
-  const names = quiz.coupleNames;
 
   useEffect(() => {
     if (!show) return;
@@ -79,17 +98,13 @@ const Results = ({ ratings, show, quiz, coupleRatings }: Props) => {
     }, 3000);
   }, [show]);
 
-  const winners = dogs
-    .sort((a, b) => ratings[b.id].percent - ratings[a.id].percent)
-    .slice(0, 10);
-
-  if (winners.length < 10) throw new Error("Not enough winners");
-
   const loadingText = isCouple
     ? "Calculating your perfect match together..."
     : "Calculating your perfect match...";
 
-  if (loading) return <Loading>{loadingText}</Loading>;
+  if (loading || dogs.length === 0) return <Loading>{loadingText}</Loading>;
+
+  const winners = rankDogs(dogs, ratings).slice(0, 10);
 
   const headerText = isCouple
     ? "Your perfect match together is..."
@@ -99,42 +114,50 @@ const Results = ({ ratings, show, quiz, coupleRatings }: Props) => {
     <StyledResult>
       <HeaderRow>
         <Header>{headerText}</Header>
-        <ExportResultsButton
-          ratings={ratings}
-          quiz={quiz}
-          coupleRatings={coupleRatings}
-          dogs={dogs}
-          topBreedName={winners[0].general.name}
-        />
+        <HeaderButtons>
+          <ShareButton
+            link={buildShareLink(
+              getShareOrigin(window.location),
+              winners,
+              ratings
+            )}
+            topBreedName={winners[0].general.name}
+          />
+          <ExportResultsButton
+            ratings={ratings}
+            quiz={quiz}
+            coupleRatings={coupleRatings}
+            dogs={winners}
+          />
+        </HeaderButtons>
       </HeaderRow>
       <Winners>
-        <Winner
-          dog={winners[0]}
-          placement={Placement.FIRST}
-          rating={ratings[winners[0].id]}
-          coupleRatings={coupleRatings}
-          names={names}
-        />
-        <Winner
-          dog={winners[1]}
-          placement={Placement.SECOND}
-          rating={ratings[winners[1].id]}
-          coupleRatings={coupleRatings}
-          names={names}
-        />
-        <Winner
-          dog={winners[2]}
-          placement={Placement.THIRD}
-          rating={ratings[winners[2].id]}
-          coupleRatings={coupleRatings}
-          names={names}
-        />
+        {winners.slice(0, 3).map((dog, index) => (
+          <Winner
+            key={dog.id}
+            dog={dog}
+            place={(index + 1) as Place}
+            rating={ratings[dog.id]}
+            quiz={quiz}
+            coupleRatings={coupleRatings}
+          />
+        ))}
       </Winners>
       <TopTenDogs
+        dogs={winners}
         ratings={ratings}
         quiz={quiz}
         coupleRatings={coupleRatings}
       />
+      <Button
+        primary
+        action={() => {
+          window.scrollTo(0, 0);
+          onRetake();
+        }}
+      >
+        {copy.retake}
+      </Button>
     </StyledResult>
   );
 };
