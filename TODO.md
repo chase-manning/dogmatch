@@ -2,7 +2,6 @@
 
 # Sorted
 
-- Add filters for mobile
 - Add more dogs (Add maremma dog)
 - It's not clear that you can edit your answers or how to do that
 - Add image options to dog directory
@@ -15,7 +14,6 @@
 - Add 3d hover effect to the reveal cards
 - [DESIGN] Update dog descriptions
 - `/n ` should be `/n` in the dog descriptions
-- Clicking dogmatch quiz when on results should probably reset it
 - Add loading state to quiz page for the traits that need it
 - If people try to skip the visual round, give them a warning
 - Write results to db for analytics
@@ -29,13 +27,11 @@
 - [DESIGN] Add learn more to about
 - Add pagination to weekly dogs
 - Add short name and long name, fix the names we broke recently by making them shorter
-- Implement key contributors to score in the dog row (currently shows characteristics)
 - Update generic page design (T&Cs PP), based on the one in the Figma (add the same blue background strip + pawprint (to match the dog pages))
 - Do bootstrap analysis to see if some dogs are just higher scoring
 - Mobile: dog page: Split up the boxes more (see Figma)
 - Desktop: Dog page: Can we have a swiping animation when you click the arrow to see more dogs?
 - Add 'qualities you value most' and 'favourite dog looks' to results page
-- Add share your results section to results page
 - Performance improvements sugested by AI
 - SEO improvement suggested by AI
 - Run some AI image detection thing over the images. Replace the ones that have the highest AI detection score

@@ -1,12 +1,15 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 
+// New pages start at the top. On Back, Forward and reload the browser puts
+// people back where they were.
 const ScrollToTop = () => {
-  const { pathname } = useLocation();
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (navigationType === "PUSH") window.scrollTo(0, 0);
+  }, [key, navigationType]);
 
   return null;
 };

@@ -62,25 +62,44 @@ const Option = styled.button`
 `;
 
 interface Props {
+  label: string;
   options: string[];
   selectedOption: string;
   setSelectedOption: (option: string) => void;
 }
 
-const Dropdown = ({ options, selectedOption, setSelectedOption }: Props) => {
+const Dropdown = ({
+  label,
+  options,
+  selectedOption,
+  setSelectedOption,
+}: Props) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <Container>
-      <StyledDropdown onClick={() => setIsOpen(!isOpen)}>
+    <Container
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setIsOpen(false);
+      }}
+    >
+      <StyledDropdown
+        aria-label={`${label}: ${selectedOption}`}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
         <Label>{selectedOption}</Label>
-        <Arrow src={arrowDown} $rotate={isOpen} />
+        <Arrow src={arrowDown} alt="" $rotate={isOpen} />
       </StyledDropdown>
       {isOpen && (
-        <Options>
+        // Keeps focus where it is, so a click isn't mistaken for leaving
+        <Options onMouseDown={(e) => e.preventDefault()}>
           {options.map((option) => (
             <Option
               key={option}
+              aria-pressed={option === selectedOption}
               onClick={() => {
                 setSelectedOption(option);
                 setIsOpen(false);

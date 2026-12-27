@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
+import DogSearch from "./DogSearch";
 import { NavItemType } from "./Header";
 import {
   PRIVACY_POLICY_PATH,
@@ -57,10 +58,14 @@ const MenuContainer = styled.div`
   top: 0;
   right: 0;
   background: var(--light);
-  z-index: 3;
+  z-index: 10;
   padding: 1.8rem 3.2rem;
   border-radius: 3rem;
   border-top-right-radius: 0;
+`;
+
+const SearchContainer = styled.div`
+  margin: 1rem 0;
 `;
 
 const NavItem = styled(Link)`
@@ -80,7 +85,7 @@ const DropShadow = styled.button`
   height: 100dvh;
   backdrop-filter: blur(4px);
   cursor: pointer;
-  z-index: 3;
+  z-index: 10;
 `;
 
 interface Props {
@@ -89,18 +94,37 @@ interface Props {
 
 const MobileMenu = ({ headerNavItems }: Props) => {
   const [isOpen, setIsOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   return (
-    <StyledMobileMenu>
-      <HamburgerButton onClick={() => setIsOpen(!isOpen)}>
+    <StyledMobileMenu
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !isOpen) return;
+        setIsOpen(false);
+        menuButton.current?.focus();
+      }}
+    >
+      <HamburgerButton
+        ref={menuButton}
+        aria-label="Menu"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
         <HamburgerLine />
         <HamburgerLine />
         <HamburgerLine />
       </HamburgerButton>
       {isOpen && (
         <>
-          <DropShadow onClick={() => setIsOpen(false)} />
+          <DropShadow
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => setIsOpen(false)}
+          />
           <MenuContainer>
+            <SearchContainer>
+              <DogSearch onSelect={() => setIsOpen(false)} />
+            </SearchContainer>
             {[...headerNavItems, ...MOBILE_NAV_ITEMS].map((item) => (
               <NavItem
                 key={item.label}

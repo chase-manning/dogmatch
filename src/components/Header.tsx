@@ -1,12 +1,8 @@
 import styled from "styled-components";
 
-import { Link } from "react-router-dom";
-import Search from "./Search";
-import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import DogSearch from "./DogSearch";
 import Logo from "./Logo";
-import useDogs from "../app/use-dogs";
-import levenshtein from "../app/levenshtein";
-import { DogType } from "./DogContext";
 import MobileMenu from "./MobileMenu";
 import { BREEDS_PATH, QUIZ_PATH } from "../app/paths";
 
@@ -75,60 +71,13 @@ const NavItem = styled(Link)`
 `;
 
 const SearchContainer = styled.div`
-  position: relative;
-
   @media (max-width: 900px) {
     display: none;
   }
 `;
 
-const Results = styled.div`
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  border-radius: 1rem;
-  background: var(--bg);
-  box-shadow: 4px 4px 30px rgba(0, 0, 0, 0.15);
-  padding: 1.5rem 0;
-  display: flex;
-  flex-direction: column;
-  z-index: 10;
-`;
-
-const Result = styled(Link)`
-  font-size: 2rem;
-  font-weight: 600;
-  color: var(--main);
-  padding: 1.5rem 2rem;
-  background: var(--bg);
-
-  &:hover {
-    background: var(--bg-blue);
-  }
-`;
-
 const Header = () => {
-  const [searchValue, setSearchValue] = useState(""); // TODO
-  const { dogs } = useDogs();
-
-  const searchScore = (dog: DogType) => {
-    const lowerSearchValue = searchValue.toLowerCase();
-    const lowerDogName = dog.general.name.toLowerCase();
-    const startsWith = lowerDogName.startsWith(lowerSearchValue);
-    const includes = lowerDogName.includes(lowerSearchValue);
-
-    return (
-      (startsWith ? 0 : 100_000) +
-      (includes ? 0 : 1_000) +
-      levenshtein(lowerDogName, lowerSearchValue)
-    );
-  };
-
-  const topResults =
-    dogs && searchValue
-      ? dogs.sort((a, b) => searchScore(a) - searchScore(b)).slice(0, 5)
-      : null;
+  const { pathname } = useLocation();
 
   return (
     <StyledHeader>
@@ -143,28 +92,11 @@ const Header = () => {
       </NavItems>
 
       <HeaderBorder />
+      {/* A new key on each page closes and clears whatever was left open */}
       <SearchContainer>
-        <Search
-          value={searchValue}
-          setValue={setSearchValue}
-          placeholder="search all dogs"
-          width="31rem"
-        />
-        {topResults && (
-          <Results>
-            {topResults.map((dog) => (
-              <Result
-                key={dog.id}
-                to={`/breeds/${dog.id}`}
-                onClick={() => setSearchValue("")}
-              >
-                {dog.general.name}
-              </Result>
-            ))}
-          </Results>
-        )}
+        <DogSearch key={pathname} />
       </SearchContainer>
-      <MobileMenu headerNavItems={HEADER_NAV_ITEMS} />
+      <MobileMenu key={pathname} headerNavItems={HEADER_NAV_ITEMS} />
     </StyledHeader>
   );
 };

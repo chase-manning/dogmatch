@@ -1,6 +1,6 @@
-import styled from "styled-components";
-import ITEM_METADATA, { ItemType } from "../app/item-metadata";
-import { useState } from "react";
+import styled, { css } from "styled-components";
+import ITEM_METADATA from "../app/item-metadata";
+import copy from "../app/copy/directory";
 
 const Container = styled.div`
   display: flex;
@@ -12,6 +12,10 @@ const Container = styled.div`
 const Header = styled.div`
   font-size: 1.6rem;
   font-weight: 600;
+
+  @media (max-width: 900px) {
+    font-size: 2.2rem;
+  }
 `;
 
 const SliderContainer = styled.div`
@@ -20,8 +24,28 @@ const SliderContainer = styled.div`
   height: 0.6rem;
   border-radius: 0.3rem;
   background: #c6e6fb;
+
+  @media (max-width: 900px) {
+    margin: 1.4rem 0;
+  }
 `;
 
+const thumb = css`
+  width: 1.3rem;
+  height: 1.3rem;
+  background: var(--bg);
+  cursor: pointer;
+  border-radius: 50%;
+  border: 0.3rem solid var(--sub);
+  pointer-events: auto;
+
+  @media (max-width: 900px) {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
+`;
+
+// Two sliders share one track, so only their thumbs can be grabbed
 const Slider = styled.input`
   position: absolute;
   top: 0;
@@ -30,42 +54,20 @@ const Slider = styled.input`
   height: 1rem;
   border-radius: 0.5rem;
   border: none;
-  outline: none;
+  pointer-events: none;
 
   -moz-appearance: none;
   appearance: none;
 
   &::-webkit-slider-thumb {
-    -moz-appearance: none;
+    -webkit-appearance: none;
     appearance: none;
-    width: 1.3rem;
-    height: 1.3rem;
-    background: var(--bg);
-    cursor: pointer;
-    border-radius: 50%;
-    border: 0.3rem solid var(--sub);
     transform: translateY(-0.2rem);
-    z-index: 1;
+    ${thumb}
   }
 
   &::-moz-range-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-    background: var(--bg);
-    cursor: pointer;
-    border-radius: 50%;
-    border: 0.3rem solid var(--sub);
-    z-index: 1;
-  }
-
-  &::-ms-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-    background: var(--bg);
-    cursor: pointer;
-    border-radius: 50%;
-    border: 0.3rem solid var(--sub);
-    z-index: 1;
+    ${thumb}
   }
 `;
 
@@ -79,85 +81,63 @@ const Active = styled.div<{ $start: number; $end: number }>`
   background: #c6e6fb;
   background: var(--bg);
   border: 1px solid var(--sub);
+  pointer-events: none;
 `;
 
-const HoverHandler = styled.div<{ $stage: number }>`
-  position: absolute;
-  top: 0.3rem;
-  left: calc(${({ $stage }) => (($stage - 1) / 4) * 93.7}% + 0.65rem);
-  transform: translate(-50%, -50%);
-  height: 2rem;
-  width: 2rem;
-`;
+const MIN = 1;
+const MAX = 5;
+
+const toPercent = (value: number) => ((value - MIN) / (MAX - MIN)) * 100;
 
 interface Props {
   category: string;
   trait: string;
   min: number;
   max: number;
-  setMin: (min: number) => void;
-  setMax: (max: number) => void;
+  setRange: (min: number, max: number) => void;
 }
 
-const SliderFilter = ({ category, trait, min, max, setMin, setMax }: Props) => {
-  const [left, setLeft] = useState(true);
+const SliderFilter = ({ category, trait, min, max, setRange }: Props) => {
+  const { label } = ITEM_METADATA[category][trait];
 
-  const metadata = ITEM_METADATA[category][trait];
+  const setMin = (value: number) => setRange(Math.min(value, max), max);
+  const setMax = (value: number) => setRange(min, Math.max(value, min));
 
-  if (!metadata) return null;
-  if (metadata.type !== ItemType.RATING) return null;
+  // Clicking the track moves the nearest thumb
+  const onTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const share = (e.clientX - left) / width;
+    const value = Math.round(MIN + share * (MAX - MIN));
+    if (value - min < max - value) setMin(value);
+    else setMax(value);
+  };
 
   return (
     <Container>
-      <Header>{metadata.label}</Header>
-      <SliderContainer>
-        <Active $start={((min - 1) / 4) * 100} $end={((max - 1) / 4) * 100} />
+      <Header>{label}</Header>
+      <SliderContainer onClick={onTrackClick}>
+        <Active $start={toPercent(min)} $end={toPercent(max)} />
         <Slider
+          type="range"
+          aria-label={copy.sliderMin(label)}
+          aria-valuetext={copy.sliderValue(min)}
           value={min}
-          type="range"
-          min={1}
-          max={5}
-          onChange={(e) => {
-            const value = parseInt(e.target.value);
-            if (value > max) return;
-            setMin(value);
-          }}
-          style={{
-            zIndex: left ? 10 : 0,
-          }}
+          min={MIN}
+          max={MAX}
+          onChange={(e) => setMin(Number(e.target.value))}
+          // Keeps this thumb reachable when both sit at the top end
+          style={{ zIndex: min === MAX ? 1 : 0 }}
         />
         <Slider
           type="range"
+          aria-label={copy.sliderMax(label)}
+          aria-valuetext={copy.sliderValue(max)}
           value={max}
-          min={1}
-          max={5}
-          onChange={(e) => {
-            const value = parseInt(e.target.value);
-            if (value < min) return;
-            setMax(value);
-          }}
-          style={{
-            zIndex: left ? 0 : 10,
-          }}
+          min={MIN}
+          max={MAX}
+          onChange={(e) => setMax(Number(e.target.value))}
         />
-        {min !== max && (
-          <>
-            <HoverHandler
-              $stage={min}
-              onMouseMove={() => setLeft(true)}
-              style={{
-                zIndex: left ? 0 : 11,
-              }}
-            />
-            <HoverHandler
-              $stage={max}
-              onMouseMove={() => setLeft(false)}
-              style={{
-                zIndex: left ? 11 : 0,
-              }}
-            />
-          </>
-        )}
       </SliderContainer>
     </Container>
   );

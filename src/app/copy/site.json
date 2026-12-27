@@ -36,19 +36,19 @@
     "noindex": true
   },
   "breedTitle": "{name} Dog Breed Information",
-  "noscript": "TODO-COPY The quiz, photos and search need JavaScript.",
+  "noscript": "The quiz, photos and search only work with JavaScript turned on.",
   "loadError": {
-    "message": "TODO-COPY We couldn't load the dogs.",
-    "retry": "TODO-COPY Try again"
+    "message": "We couldn't load the dog breeds.",
+    "retry": "Try again"
   },
   "crash": {
-    "title": "TODO-COPY Something went wrong",
-    "message": "TODO-COPY Starting again clears your saved quiz.",
-    "button": "TODO-COPY Start again"
+    "title": "This page stopped working",
+    "message": "Going back to the home page will delete any quiz saved in this browser.",
+    "button": "Go to the home page"
   },
   "carousel": {
-    "previous": "TODO-COPY Previous dogs",
-    "next": "TODO-COPY Next dogs",
-    "page": "TODO-COPY Page {page} of {pages}"
+    "previous": "Previous breeds",
+    "next": "Next breeds",
+    "page": "Page {page} of {pages}"
   }
 }
