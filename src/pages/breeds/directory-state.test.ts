@@ -51,7 +51,16 @@ describe("the address", () => {
     expect(parseDirectoryState(toQuery(state))).toEqual(state);
   });
 
+  test("never uses a parameter that Google Analytics collects", () => {
+    const names = new URLSearchParams(
+      toQuery({ ...DEFAULTS, search: "pug", page: 2 })
+    );
+    for (const collected of ["q", "s", "search", "query", "keyword"])
+      expect(names.has(collected)).toBe(false);
+  });
+
   test.each([
+    "q=pug",
     "page=0",
     "page=-2",
     "page=1.5",
@@ -82,7 +91,7 @@ describe("the address", () => {
   });
 
   test("cuts off a very long search", () => {
-    expect(parseDirectoryState(`q=${"a".repeat(5000)}`).search).toHaveLength(
+    expect(parseDirectoryState(`name=${"a".repeat(5000)}`).search).toHaveLength(
       100
     );
   });

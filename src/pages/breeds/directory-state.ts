@@ -55,7 +55,7 @@ export const parseDirectoryState = (query: string): DirectoryState => {
 
   return {
     page: /^[1-9]\d*$/.test(get("page")) ? Number(get("page")) : 1,
-    search: get("q").slice(0, MAX_SEARCH_LENGTH),
+    search: get("name").slice(0, MAX_SEARCH_LENGTH),
     sort: (SORT_OPTIONS.find(({ id }) => id === get("sort")) ?? SORT_OPTIONS[0])
       .id,
     letters: unique(get("letters").match(/[A-Z]/g) ?? []),
@@ -66,10 +66,13 @@ export const parseDirectoryState = (query: string): DirectoryState => {
   };
 };
 
-/** The address for a state, leaving out whatever is at its default. */
+/**
+ * The address for a state, leaving out whatever is at its default. Never name a
+ * parameter q, s, search, query or keyword: Google Analytics collects those.
+ */
 export const toQuery = (state: DirectoryState): string => {
   const params = new URLSearchParams();
-  if (state.search) params.set("q", state.search);
+  if (state.search) params.set("name", state.search);
   if (state.sort !== SORT_OPTIONS[0].id) params.set("sort", state.sort);
   if (state.letters.length > 0) params.set("letters", state.letters.join(""));
   for (const { trait } of SLIDERS) {
