@@ -113,7 +113,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
       min: "Short",
       max: "Long",
       questionMin: "Short (7 yrs)",
-      questionMax: "Long (17 yrs)",
+      questionMax: "Long (15 yrs)",
       tooltip: "How long a dog is likely to live compared to other dogs.",
     },
     droolingFrequency: {
