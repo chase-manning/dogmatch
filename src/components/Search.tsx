@@ -38,7 +38,11 @@ const Input = styled.input`
   }
 `;
 
-interface Props {
+interface Props
+  extends Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    "width" | "height"
+  > {
   value: string;
   setValue: (value: string) => void;
   placeholder: string;
@@ -54,15 +58,19 @@ const Search = ({
   width,
   mobileWidth,
   height,
+  ...inputProps
 }: Props) => {
   return (
     <StyledSearch width={width} $mobileWidth={mobileWidth} $height={height}>
-      <Icon src={searchIcon} alt="search" />
+      <Icon src={searchIcon} alt="" />
       <Input
         type="text"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder}
+        autoComplete="off"
+        {...inputProps}
       />
     </StyledSearch>
   );
