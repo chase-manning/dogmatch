@@ -1,6 +1,7 @@
 import styled, { keyframes } from "styled-components";
 import Button from "../../components/Button";
 import useDogs from "../../app/use-dogs";
+import useIsMobile from "../../app/use-is-mobile";
 import DogCard from "../../components/DogCard";
 import { useEffect, useState } from "react";
 import { DogType } from "../../components/DogContext";
@@ -148,10 +149,6 @@ const DogSection = styled.div`
   position: relative;
   justify-content: center;
   align-items: center;
-
-  @media (max-width: 900px) {
-    display: none;
-  }
 `;
 
 const YellowBackground = styled.div`
@@ -248,7 +245,8 @@ const Paw = styled.img<{ $delay: number }>`
 `;
 
 const Hero = () => {
-  const { dogs } = useDogs();
+  const { dogs, error } = useDogs();
+  const isMobile = useIsMobile();
 
   interface DogCardType {
     dog: DogType | null;
@@ -370,30 +368,32 @@ const Hero = () => {
           </ButtonContainer>
         </TextContent>
       </TextSection>
-      <DogSection>
-        <YellowBackground />
-        {randomDogCards.map((dogCard, index) => (
-          <DogCardContainer
-            $animate={
-              (index + cardPositionOffset) % NUMBER_OF_DOGS === 0 &&
-              !isAnimationVirgin
-            }
-            key={index}
-            style={{
-              zIndex:
-                1 + ((index + delayedCardPositionOffset) % NUMBER_OF_DOGS),
-            }}
-          >
-            <PivotContainer
+      {!isMobile && !error && (
+        <DogSection>
+          <YellowBackground />
+          {randomDogCards.map((dogCard, index) => (
+            <DogCardContainer
+              $animate={
+                (index + cardPositionOffset) % NUMBER_OF_DOGS === 0 &&
+                !isAnimationVirgin
+              }
+              key={index}
               style={{
-                transform: `translate(${dogCard.translateX}px, ${dogCard.translateY}px) rotate(${dogCard.rotate}deg)`,
+                zIndex:
+                  1 + ((index + delayedCardPositionOffset) % NUMBER_OF_DOGS),
               }}
             >
-              <DogCard dog={dogCard.dog} />
-            </PivotContainer>
-          </DogCardContainer>
-        ))}
-      </DogSection>
+              <PivotContainer
+                style={{
+                  transform: `translate(${dogCard.translateX}px, ${dogCard.translateY}px) rotate(${dogCard.rotate}deg)`,
+                }}
+              >
+                <DogCard dog={dogCard.dog} eager />
+              </PivotContainer>
+            </DogCardContainer>
+          ))}
+        </DogSection>
+      )}
     </StyledHero>
   );
 };

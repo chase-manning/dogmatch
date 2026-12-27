@@ -20,9 +20,6 @@ const copy = {
   copyByHand: "Select and copy this link",
 
   // The page a shared link opens
-  sharedTitle: "Shared quiz results | dogmatch",
-  sharedDescription:
-    "See which dog breeds matched in this dogmatch quiz, with photos and match percentages, or take the free quiz yourself.",
   sharedHeader: "Dog breed quiz results",
   sharedIntro:
     "Someone shared their dogmatch results with you. Take the free quiz to find yours.",

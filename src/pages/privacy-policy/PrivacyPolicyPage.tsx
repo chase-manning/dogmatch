@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { Paragraph } from "../../styles/Headers";
 import Seo from "../../components/Seo";
+import copy from "../../app/copy/site.json";
 
 const StyledPrivacyPolicyPage = styled.div`
   width: 100%;
@@ -40,7 +41,7 @@ const SubHeader = styled.h2`
 const PrivacyPolicyPage = () => {
   return (
     <StyledPrivacyPolicyPage>
-      <Seo title="Privacy Policy" description="Privacy Policy of Dogmatch" />
+      <Seo {...copy.pages["/privacy-policy"]} />
       <Header>Privacy Policy</Header>
       <SubHeader>1. Introduction</SubHeader>
       <Paragraph>

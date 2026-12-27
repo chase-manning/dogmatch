@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import copy from "../../app/copy/results";
+import siteCopy from "../../app/copy/site.json";
 import { QUIZ_PATH } from "../../app/paths";
 import { MATCHES_PARAM, parseSharedMatches } from "../../app/share-link";
 import useDogs from "../../app/use-dogs";
@@ -93,11 +94,7 @@ const SharedResultsPage = () => {
 
   return (
     <StyledSharedResultsPage>
-      <Seo
-        title={copy.sharedTitle}
-        description={copy.sharedDescription}
-        noindex
-      />
+      <Seo {...siteCopy.pages["/results"]} />
       {error !== null ? (
         <LoadError onRetry={retry} />
       ) : (

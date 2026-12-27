@@ -11,14 +11,10 @@ const TOTAL_DOGS = 10;
 
 const StyledYouMayAlsoLike = styled.div`
   position: relative;
-  display: none;
+  display: flex;
   flex-direction: column;
   align-items: center;
   padding: 3rem 0;
-
-  @media (max-width: 900px) {
-    display: flex;
-  }
 `;
 
 const Header = styled.h2`

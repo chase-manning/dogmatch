@@ -7,21 +7,24 @@ import GlobalStyles from "./styles/GlobalStyles";
 import { BrowserRouter } from "react-router-dom";
 import DogContextProvider from "./components/DogContext";
 import { HelmetProvider } from "react-helmet-async";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const container = document.getElementById("root")!;
 const root = createRoot(container);
 
 root.render(
   <React.StrictMode>
-    <HelmetProvider>
-      <BrowserRouter>
-        <DogContextProvider>
-          <Provider store={store}>
-            <GlobalStyles />
-            <App />
-          </Provider>
-        </DogContextProvider>
-      </BrowserRouter>
-    </HelmetProvider>
+    <ErrorBoundary>
+      <HelmetProvider>
+        <BrowserRouter>
+          <DogContextProvider>
+            <Provider store={store}>
+              <GlobalStyles />
+              <App />
+            </Provider>
+          </DogContextProvider>
+        </BrowserRouter>
+      </HelmetProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

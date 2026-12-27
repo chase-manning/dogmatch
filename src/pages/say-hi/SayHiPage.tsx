@@ -2,6 +2,7 @@ import styled from "styled-components";
 import Button from "../../components/Button";
 import { Header3 } from "../../styles/Headers";
 import Seo from "../../components/Seo";
+import copy from "../../app/copy/site.json";
 import { SAY_HI_EVENT } from "../../app/trigger-event";
 
 const StyledSayHiPage = styled.div`
@@ -80,10 +81,7 @@ const StyledTextArea = styled.textarea`
 const SayHiPage = () => {
   return (
     <StyledSayHiPage>
-      <Seo
-        title="Say Hi"
-        description="Contact us through this form to say hi!"
-      />
+      <Seo {...copy.pages["/say-hi"]} />
       <StyledForm action="https://formspree.io/f/mrbzknqg" method="POST">
         <Header3>Say Hi 👋</Header3>
         <Input type="email" name="email" placeholder="Your email" />

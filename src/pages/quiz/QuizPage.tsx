@@ -7,6 +7,7 @@ import getQuizData, {
   buildVisualSection,
   reconcileQuiz,
 } from "./quiz-data";
+import copy from "../../app/copy/site.json";
 import useDogs from "../../app/use-dogs";
 
 import ProgressBar from "./ProgressBar";
@@ -91,7 +92,7 @@ const QuizPage = () => {
 
   return (
     <StyledQuizPage>
-      <Seo title="dogmatch Quiz" description="Find your perfect dog match!" />
+      <Seo {...copy.pages["/quiz"]} />
       {quiz && started ? (
         <>
           <ProgressBar quiz={quiz} setQuiz={updateQuiz} />

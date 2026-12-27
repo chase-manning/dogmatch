@@ -3,8 +3,14 @@ import "react-responsive-carousel/lib/styles/carousel.min.css"; // requires a lo
 import { Carousel as StyledCarousel } from "react-responsive-carousel";
 
 import { ReactChild } from "react";
+import { fill } from "../app/site.mjs";
+import copy from "../app/copy/site.json";
 
-const StyledIndicator = styled.div<{
+const Item = styled.li`
+  display: contents;
+`;
+
+const StyledIndicator = styled.button<{
   $isSelected: boolean;
   $dogCount: number;
   $index: number;
@@ -15,6 +21,7 @@ const StyledIndicator = styled.div<{
     $isSelected ? "var(--sub)" : "var(--bg)"};
   border: solid 0.3rem var(--sub);
   border-radius: 50%;
+  cursor: pointer;
 
   position: absolute;
   top: 0;
@@ -45,14 +52,21 @@ const Carousel = ({ children }: Props) => {
       showArrows={false}
       preventMovementUntilSwipeScrollTolerance={true}
       swipeScrollTolerance={50}
-      renderIndicator={(onClickHandler, isSelected, index, label) => {
+      renderIndicator={(onClickHandler, isSelected, index) => {
         return (
-          <StyledIndicator
-            onClick={onClickHandler}
-            $isSelected={isSelected}
-            $dogCount={children.length}
-            $index={index}
-          />
+          <Item key={index}>
+            <StyledIndicator
+              onClick={onClickHandler}
+              aria-label={fill(copy.carousel.page, {
+                page: index + 1,
+                pages: children.length,
+              })}
+              aria-current={isSelected}
+              $isSelected={isSelected}
+              $dogCount={children.length}
+              $index={index}
+            />
+          </Item>
         );
       }}
     >

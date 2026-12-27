@@ -7,13 +7,16 @@ import {
   BREEDS_PATH,
   PRIVACY_POLICY_PATH,
   QUIZ_PATH,
+  RESULTS_PATH,
   SAY_HI_PATH,
   TERMS_AND_CONDITIONS_PATH,
 } from "./app/paths";
 import SayHiPage from "./pages/say-hi/SayHiPage";
 import BreedPage from "./pages/breed/BreedPage";
+import PageViews from "./components/PageViews";
 import ScrollToTop from "./components/ScrollToTop";
 import QuizPage from "./pages/quiz/QuizPage";
+import SharedResultsPage from "./pages/shared/SharedResultsPage";
 import BreedsPage from "./pages/breeds/BreedsPage";
 import PrivacyPolicyPage from "./pages/privacy-policy/PrivacyPolicyPage";
 import TermsAndConditionsPage from "./pages/terms-and-conditions/TermsAndConditionsPage";
@@ -34,6 +37,7 @@ const Layout = () => {
       <Outlet />
       <Footer />
       <ScrollToTop />
+      <PageViews />
     </StyledApp>
   );
 };
@@ -46,6 +50,7 @@ const App = () => {
           <Route index element={<LandingPage />} />
 
           <Route path={QUIZ_PATH} element={<QuizPage />} />
+          <Route path={RESULTS_PATH} element={<SharedResultsPage />} />
 
           <Route path={BREEDS_PATH}>
             <Route index element={<BreedsPage />} />
