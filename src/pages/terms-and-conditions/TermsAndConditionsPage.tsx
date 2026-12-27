@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { Paragraph } from "../../styles/Headers";
 import Seo from "../../components/Seo";
+import copy from "../../app/copy/site.json";
 
 const StyledTermsAndConditionsPage = styled.div`
   width: 100%;
@@ -40,10 +41,7 @@ const SubHeader = styled.h2`
 const TermsAndConditionsPage = () => {
   return (
     <StyledTermsAndConditionsPage>
-      <Seo
-        title="Terms and Conditions"
-        description="Terms and Conditions of Dogmatch"
-      />
+      <Seo {...copy.pages["/terms-and-conditions"]} />
       <Header>Terms and Conditions</Header>
       <SubHeader>1. Introduction</SubHeader>
       <Paragraph>

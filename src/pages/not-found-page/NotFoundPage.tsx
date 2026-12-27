@@ -4,6 +4,7 @@ import paw from "../../assets/paw.svg";
 import Button from "../../components/Button";
 import notFound from "../../assets/not-found.jpg";
 import Seo from "../../components/Seo";
+import copy from "../../app/copy/site.json";
 
 const StyledNotFound = styled.div`
   width: 100%;
@@ -51,7 +52,7 @@ const HeaderContainer = styled.div`
   }
 `;
 
-const Header = styled.div`
+const Header = styled.h1`
   font-size: 9.6rem;
   font-weight: 650;
 
@@ -91,7 +92,7 @@ const ButtonContainer = styled.div`
 const NotFoundPage = () => {
   return (
     <StyledNotFound>
-      <Seo title="404 Not Found" description="Page not found" />
+      <Seo {...copy.notFound} />
       <Content>
         <Image src={notFound} alt="Paw" />
         <TextSection>
