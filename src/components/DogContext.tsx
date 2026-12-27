@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useState } from "react";
 
 const OPEN_DOG_REGISTRY = "https://v1-3k26ucvzka-uc.a.run.app";
 
@@ -6,12 +6,14 @@ export interface DogContextType {
   dogs: DogType[];
   loading: boolean;
   error: string | null;
+  retry: () => void;
 }
 
 export const DogContext = createContext<DogContextType>({
   dogs: [],
   loading: true,
   error: null,
+  retry: () => {},
 });
 
 export interface DogType {
@@ -85,24 +87,26 @@ const DogContextProvider = ({ children }: Props) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchDogs = async () => {
-      try {
-        const response = await fetch(OPEN_DOG_REGISTRY);
-        const data: Response = await response.json();
-        setDogs(data.data);
-      } catch (error: any) {
-        setError(error.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDogs();
+  const fetchDogs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(OPEN_DOG_REGISTRY);
+      const data: Response = await response.json();
+      setDogs(data.data);
+    } catch (error: any) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchDogs();
+  }, [fetchDogs]);
+
   return (
-    <DogContext.Provider value={{ dogs, loading, error }}>
+    <DogContext.Provider value={{ dogs, loading, error, retry: fetchDogs }}>
       {children}
     </DogContext.Provider>
   );
