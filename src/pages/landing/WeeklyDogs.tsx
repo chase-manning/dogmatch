@@ -1,10 +1,12 @@
 import styled from "styled-components";
 import { Header3 } from "../../styles/Headers";
 import useDogs from "../../app/use-dogs";
+import useIsMobile from "../../app/use-is-mobile";
 import getRand from "../../app/rand";
 import DogPreview from "../../components/DogPreview";
 import { useEffect, useState } from "react";
 import DogCarousel from "../../components/DogCarousel";
+import LoadError from "../../components/LoadError";
 
 const StyledWeeklyDogs = styled.div`
   width: 100%;
@@ -20,26 +22,18 @@ const StyledWeeklyDogs = styled.div`
 `;
 
 const MobileDogContainer = styled.div`
-  display: none;
-
-  @media (max-width: 900px) {
-    display: block;
-    width: 100%;
-  }
+  width: 100%;
 `;
 
 const DesktopDogContainer = styled.div`
   margin-top: 8rem;
   display: flex;
   gap: 4rem;
-
-  @media (max-width: 900px) {
-    display: none;
-  }
 `;
 
 const WeeklyDogs = () => {
-  const { dogs } = useDogs();
+  const { dogs, error, retry } = useDogs();
+  const isMobile = useIsMobile();
 
   const [dogIds, setDogIds] = useState<number[] | null>(null);
 
@@ -84,24 +78,26 @@ const WeeklyDogs = () => {
     // eslint-disable-next-line
   }, [dogs.length, week]);
 
+  const weeklyDogs = dogIds
+    ? dogIds.map((id) => dogs[id])
+    : [null, null, null, null];
+
   return (
     <StyledWeeklyDogs>
       <Header3>Most popular dogs this week</Header3>
-      <DesktopDogContainer>
-        <DogPreview dog={dogs.length > 0 && dogIds ? dogs[dogIds[0]] : null} />
-        <DogPreview dog={dogs.length > 0 && dogIds ? dogs[dogIds[1]] : null} />
-        <DogPreview dog={dogs.length > 0 && dogIds ? dogs[dogIds[2]] : null} />
-        <DogPreview dog={dogs.length > 0 && dogIds ? dogs[dogIds[3]] : null} />
-      </DesktopDogContainer>
-      <MobileDogContainer>
-        <DogCarousel
-          dogs={
-            dogs.length > 0 && dogIds
-              ? dogIds.slice(0, 4).map((id) => dogs[id])
-              : [null, null, null, null]
-          }
-        />
-      </MobileDogContainer>
+      {error ? (
+        <LoadError onRetry={retry} />
+      ) : isMobile ? (
+        <MobileDogContainer>
+          <DogCarousel dogs={weeklyDogs} />
+        </MobileDogContainer>
+      ) : (
+        <DesktopDogContainer>
+          {weeklyDogs.map((dog, index) => (
+            <DogPreview key={index} dog={dog} />
+          ))}
+        </DesktopDogContainer>
+      )}
     </StyledWeeklyDogs>
   );
 };

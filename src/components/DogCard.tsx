@@ -13,6 +13,7 @@ const Container = styled.div`
 
 const StyledDogCard = styled(Link)<{ $padding?: boolean }>`
   width: 47.7rem;
+  max-width: calc(100vw - 4rem);
   padding: 3rem 4rem;
   border-radius: 3.5rem;
   border: solid 1px var(--main);
@@ -37,8 +38,7 @@ const HeaderContainer = styled.div`
 const Header = styled.div`
   display: flex;
   line-height: 1;
-  font-size: 2.9rem;
-  white-space: nowrap;
+  font-size: 2.7rem;
   font-weight: 650;
   text-align: center;
 `;
@@ -113,7 +113,7 @@ const Trait = styled.div`
   font-family: "Jost", sans-serif;
 `;
 
-const ClickCardIndicator = styled(Link)`
+const ClickCardIndicator = styled.div`
   width: 100%;
   margin-top: 1.8rem;
   border: solid 1px var(--main);
@@ -131,9 +131,11 @@ interface Props {
   dog: DogType | null;
   padding?: boolean;
   clickCardIndicator?: boolean;
+  /** For photos already in view when the page opens. */
+  eager?: boolean;
 }
 
-const DogCard = ({ dog, padding, clickCardIndicator }: Props) => {
+const DogCard = ({ dog, padding, clickCardIndicator, eager }: Props) => {
   interface StatType {
     label: string;
     value: number;
@@ -178,7 +180,7 @@ const DogCard = ({ dog, padding, clickCardIndicator }: Props) => {
       <StyledDogCard
         $padding={padding}
         to={`/${BREEDS_PATH}/${dog?.id}`}
-        area-disabled={!dog ? "true" : "false"}
+        aria-disabled={!dog}
         onClick={(e) => {
           if (!dog) {
             e.preventDefault();
@@ -196,6 +198,7 @@ const DogCard = ({ dog, padding, clickCardIndicator }: Props) => {
           <DogImage
             src={dog.images.small.outdoors}
             alt={getImageAlt(dog, "outdoors")}
+            loading={eager ? "eager" : "lazy"}
           />
         ) : (
           <Skeleton width="100%" height="39.5rem" />
@@ -251,9 +254,7 @@ const DogCard = ({ dog, padding, clickCardIndicator }: Props) => {
           )}
         </Traits>
         {clickCardIndicator && (
-          <ClickCardIndicator to={`/${BREEDS_PATH}/${dog?.id}`}>
-            Click the card to learn more
-          </ClickCardIndicator>
+          <ClickCardIndicator>Click the card to learn more</ClickCardIndicator>
         )}
       </StyledDogCard>
     </Container>
