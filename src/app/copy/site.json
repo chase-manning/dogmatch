@@ -1,0 +1,54 @@
+{
+  "pages": {
+    "/": {
+      "title": "dogmatch",
+      "description": "The best way to find your dream dog!"
+    },
+    "/quiz": {
+      "title": "dogmatch Quiz",
+      "description": "Find your perfect dog match!"
+    },
+    "/breeds": {
+      "title": "Dog breeds",
+      "description": "Explore our full directory of dog breeds. Find your perfect dog!"
+    },
+    "/results": {
+      "title": "TODO-COPY Shared quiz results",
+      "description": "TODO-COPY Someone took the dogmatch quiz. See which breeds they got.",
+      "noindex": true
+    },
+    "/say-hi": {
+      "title": "Say Hi",
+      "description": "Contact us through this form to say hi!"
+    },
+    "/privacy-policy": {
+      "title": "Privacy Policy",
+      "description": "Privacy Policy of Dogmatch"
+    },
+    "/terms-and-conditions": {
+      "title": "Terms and Conditions",
+      "description": "Terms and Conditions of Dogmatch"
+    }
+  },
+  "notFound": {
+    "title": "404 Not Found",
+    "description": "Page not found",
+    "noindex": true
+  },
+  "breedTitle": "{name} Dog Breed Information",
+  "noscript": "TODO-COPY The quiz, photos and search need JavaScript.",
+  "loadError": {
+    "message": "TODO-COPY We couldn't load the dogs.",
+    "retry": "TODO-COPY Try again"
+  },
+  "crash": {
+    "title": "TODO-COPY Something went wrong",
+    "message": "TODO-COPY Starting again clears your saved quiz.",
+    "button": "TODO-COPY Start again"
+  },
+  "carousel": {
+    "previous": "TODO-COPY Previous dogs",
+    "next": "TODO-COPY Next dogs",
+    "page": "TODO-COPY Page {page} of {pages}"
+  }
+}
