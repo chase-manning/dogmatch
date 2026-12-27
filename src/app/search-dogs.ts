@@ -14,6 +14,7 @@ const ALIASES: Record<string, string[]> = {
   "bull-terrier": ["english bull terrier"],
   bulldog: ["english bulldog", "british bulldog"],
   cavapoo: ["cavoodle"],
+  chihuahua: ["chiwawa"],
   cockapoo: ["spoodle"],
   "cocker-spaniel": ["american cocker spaniel"],
   collie: ["rough collie", "smooth collie"],

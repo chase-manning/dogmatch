@@ -122,6 +122,7 @@ const QuizIntro = ({ hasSavedQuiz, continueQuiz, startNewQuiz }: Props) => {
   const { dogs, error, retry } = useDogs();
   // What was chosen, which has to wait until the breeds have loaded.
   const [chosen, setChosen] = useState<Start | null>(null);
+  const [startingOver, setStartingOver] = useState(false);
   const [showNameEntry, setShowNameEntry] = useState(false);
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
@@ -200,7 +201,7 @@ const QuizIntro = ({ hasSavedQuiz, continueQuiz, startNewQuiz }: Props) => {
       <PawPrints src={paws} alt="" />
       <Header>Which dog is your perfect match?</Header>
       <ButtonContainer>
-        {hasSavedQuiz ? (
+        {hasSavedQuiz && !startingOver ? (
           <>
             <Button
               wide
@@ -212,8 +213,10 @@ const QuizIntro = ({ hasSavedQuiz, continueQuiz, startNewQuiz }: Props) => {
             <Button
               primary
               wide
-              loading={chosen === "solo"}
-              action={() => setChosen("solo")}
+              action={() => {
+                setChosen(null);
+                setStartingOver(true);
+              }}
             >
               Start a new quiz
             </Button>
@@ -228,9 +231,25 @@ const QuizIntro = ({ hasSavedQuiz, continueQuiz, startNewQuiz }: Props) => {
             >
               Just me
             </Button>
-            <Button wide action={() => setShowNameEntry(true)}>
+            <Button
+              wide
+              action={() => {
+                setChosen(null);
+                setShowNameEntry(true);
+              }}
+            >
               With a partner
             </Button>
+            {startingOver && (
+              <BackLink
+                onClick={() => {
+                  setChosen(null);
+                  setStartingOver(false);
+                }}
+              >
+                Go back
+              </BackLink>
+            )}
           </>
         )}
       </ButtonContainer>

@@ -48,19 +48,18 @@ interface Props {
   toast: ToastType | null;
 }
 
-const Toast = ({ toast }: Props) => {
-  if (!toast) return null;
+// Always on the page, as some screen readers only read out text that is added
+// to a region they already know. Fixed, so it takes no room when empty.
+const Region = styled.div`
+  position: fixed;
+`;
 
-  return (
-    <StyledToast
-      $isError={toast.isError}
-      role={toast.isError ? "alert" : "status"}
-      aria-live={toast.isError ? "assertive" : "polite"}
-      aria-atomic="true"
-    >
-      {toast.message}
-    </StyledToast>
-  );
-};
+const Toast = ({ toast }: Props) => (
+  <Region role="status">
+    {toast && (
+      <StyledToast $isError={toast.isError}>{toast.message}</StyledToast>
+    )}
+  </Region>
+);
 
 export default Toast;

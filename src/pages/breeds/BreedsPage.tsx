@@ -11,6 +11,7 @@ import Button from "../../components/Button";
 import DogCard from "../../components/DogCard";
 import Dropdown from "../../components/Dropdown";
 import LoadError from "../../components/LoadError";
+import ScreenReaderOnly from "../../components/ScreenReaderOnly";
 import Search from "../../components/Search";
 import Seo from "../../components/Seo";
 import { SORT_OPTIONS } from "./directory-options";
@@ -110,15 +111,6 @@ const FiltersButton = styled.button`
     color: var(--sub);
     cursor: pointer;
   }
-`;
-
-const ScreenReaderOnly = styled.div`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 `;
 
 const ContentContainer = styled.div`

@@ -6,6 +6,7 @@ const NAMES: Record<string, string> = {
   "labrador-retriever": "Labrador Retriever",
   "golden-retriever": "Golden Retriever",
   labradoodle: "Labradoodle",
+  chihuahua: "Chihuahua",
   dachshund: "Dachshund",
   bulldog: "Bulldog",
   "french-bulldog": "French Bulldog",
@@ -48,6 +49,7 @@ test.each([
   ["staffy", "staffordshire-bull-terrier"],
   ["westie", "west-highland-white-terrier"],
   ["sausage dog", "dachshund"],
+  ["chiwawa", "chihuahua"],
   ["jack russell", "russell-terrier"],
   ["red setter", "irish-setter"],
 ])("the everyday name %s finds %s first", (text, id) => {

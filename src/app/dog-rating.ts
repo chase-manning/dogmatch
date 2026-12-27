@@ -47,14 +47,23 @@ export interface AnswerFit {
 }
 
 /**
+ * "I don't mind any amount" fits every breed, so it says nothing about which one
+ * suits someone. Counting it would only push every percentage up.
+ */
+const saysNothing = ({ category, trait, question }: QuestionType): boolean =>
+  !!getItemMetadata(category, trait)?.isLimit &&
+  (question as RatingType).value === 5;
+
+/**
  * How well one breed fits one answer, or null when the question was skipped,
- * left blank or isn't part of the score.
+ * left blank, fits every breed or isn't part of the score.
  */
 export const getAnswerFit = (
   dog: DogType,
-  { category, trait, question, importance, skipped }: QuestionType
+  answer: QuestionType
 ): AnswerFit | null => {
-  if (skipped) return null;
+  const { category, trait, question, importance, skipped } = answer;
+  if (skipped || saysNothing(answer)) return null;
   const metadata = getItemMetadata(category, trait);
   if (!metadata) throw new Error("metadata not found");
   const dogValue = (dog as any)[category]?.[trait];
@@ -89,7 +98,7 @@ const getQuestions = (sections: SectionType[]): QuestionType[] =>
   sections.flatMap((section) => section.questions);
 
 const isAnswered = (question: QuestionType): boolean => {
-  if (question.skipped) return false;
+  if (question.skipped || saysNothing(question)) return false;
   const type = getItemMetadata(question.category, question.trait)?.type;
   if (type === ItemType.RATING) return !!(question.question as RatingType).value;
   if (type === ItemType.STRING || type === ItemType.LIST)

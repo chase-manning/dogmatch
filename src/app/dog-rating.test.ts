@@ -30,12 +30,24 @@ describe("questions about what someone can put up with", () => {
   test.each(LIMIT_TRAITS)("%s only counts against breeds above it", (trait) => {
     const dogs = [tidy, messy];
     const relaxed = dogRating(dogs, soloQuiz(dogs, { [trait]: { value: 5 } }));
-    expect(relaxed.tidy.percent).toBe(1);
-    expect(relaxed.messy.percent).toBe(1);
+    expect(relaxed.tidy).toEqual(relaxed.messy);
 
     const strict = dogRating(dogs, soloQuiz(dogs, { [trait]: { value: 1 } }));
     expect(strict.tidy.percent).toBe(1);
     expect(strict.messy.percent).toBe(0);
+  });
+
+  test("not minding doesn't raise the percentages or count as an answer", () => {
+    const dogs = [tidy, messy];
+    const size = { size: { value: 5 } };
+    const dontMind = Object.fromEntries(
+      LIMIT_TRAITS.map((trait) => [trait, { value: 5 }])
+    );
+    const quiz = soloQuiz(dogs, { ...size, ...dontMind });
+    expect(dogRating(dogs, quiz)).toEqual(
+      dogRating(dogs, soloQuiz(dogs, size))
+    );
+    expect(answeredCount(quiz.sections)).toBe(1);
   });
 
   test("other questions still count both ways", () => {

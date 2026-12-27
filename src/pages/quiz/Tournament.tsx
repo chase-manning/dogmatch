@@ -2,9 +2,10 @@ import styled from "styled-components";
 import { DogElos, LooksType, QuizType } from "./quiz-data";
 import useDogs from "../../app/use-dogs";
 import dogRating from "../../app/dog-rating";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DogType } from "../../components/DogContext";
 import getImageAlt from "../../app/image-alt";
+import ScreenReaderOnly from "../../components/ScreenReaderOnly";
 import {
   getElo,
   pickCandidates,
@@ -81,6 +82,8 @@ const FinishedOverlay = styled.div`
   color: var(--sub);
 `;
 
+const FINISHED_TEXT = "Ready to find your dream dog!";
+
 interface Props {
   quiz: QuizType;
   updateElos: (elos: DogElos) => void;
@@ -94,6 +97,16 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
   const [candidates, setCandidates] = useState<DogType[]>([]);
   const [dogsRanked, setDogsRanked] = useState<number>(0);
   const [subheader, setSubheader] = useState<string>("");
+  const photos = useRef<HTMLDivElement>(null);
+  const pickedByKeyboard = useRef(false);
+
+  // A picked photo can't keep the focus, so it moves on to the next one.
+  useEffect(() => {
+    if (!pickedByKeyboard.current) return;
+    photos.current
+      ?.querySelector<HTMLButtonElement>("button:enabled")
+      ?.focus();
+  }, [order, candidates]);
 
   useEffect(() => {
     if (dogsRanked === 1) {
@@ -157,7 +170,10 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
   return (
     <>
       <Subheader>{subheader}</Subheader>
-      <StyledTournament>
+      <ScreenReaderOnly role="status">
+        {finished ? FINISHED_TEXT : `Round ${rounds + 1} of ${TOTAL_ROUNDS}`}
+      </ScreenReaderOnly>
+      <StyledTournament ref={photos}>
         {candidates.map((dog) => {
           const picked = order.includes(dog.id);
           const { rounds: timesSeen } = getElo(dogElos, dog.id);
@@ -172,7 +188,9 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
             <DogButton
               key={dog.id}
               disabled={picked || finished}
-              onClick={() => {
+              onClick={({ detail }) => {
+                // The number of mouse or finger presses: none from a keyboard
+                pickedByKeyboard.current = detail === 0;
                 setDogsRanked(dogsRanked + 1);
 
                 const newOrder = [...order, dog.id];
@@ -192,7 +210,7 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
           );
         })}
         {finished && (
-          <FinishedOverlay>Ready to find your dream dog!</FinishedOverlay>
+          <FinishedOverlay aria-hidden>{FINISHED_TEXT}</FinishedOverlay>
         )}
       </StyledTournament>
     </>

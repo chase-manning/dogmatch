@@ -51,15 +51,12 @@ const getItems = (
     const { category, trait } = question;
     const metadata = getItemMetadata(category, trait);
     if (!metadata) return [];
-    const value = getAnswer(question);
-    // "I don't mind any amount" fits every breed, so it explains nothing.
-    if (metadata.isLimit && value === 5) return [];
     return [
       {
         category,
         trait,
         label: metadata.label,
-        answer: value,
+        answer: getAnswer(question),
         dogValue: (dog as any)[category][trait],
         ...(person !== undefined && { person }),
         fits: answer.fit >= FIT_THRESHOLD,
