@@ -1,6 +1,11 @@
 import { DogType } from "../components/DogContext";
-import { DogElos, EloType } from "../pages/quiz/quiz-data";
-import { DogRatings, rankDogs } from "./dog-rating";
+import {
+  buildVisualSection,
+  DogElos,
+  EloType,
+  QuizType,
+} from "../pages/quiz/quiz-data";
+import dogRating, { coupleDogRating, DogRatings, rankDogs } from "./dog-rating";
 import getNewElo from "./new-elo";
 
 export const TOTAL_ROUNDS = 14;
@@ -11,6 +16,26 @@ const SAMPLE_RANGE = Math.ceil((TOTAL_ROUNDS / MAX_ROUNDS_PER_DOG) * 4);
 
 export const getElo = (dogElos: DogElos, id: string): EloType =>
   dogElos[id] ?? { elo: 1500, rounds: 0 };
+
+/**
+ * The scores that decide which dogs to show. A couple's photo rounds use both
+ * people's answers but only the photos of whoever is picking, so one person's
+ * picks never change what the other is shown.
+ */
+export const rateForPhotos = (
+  dogs: DogType[],
+  quiz: QuizType,
+  picking?: 1 | 2
+): DogRatings => {
+  if (!picking) return dogRating(dogs, quiz);
+  const noPhotos = buildVisualSection([]);
+  return coupleDogRating(
+    dogs,
+    picking === 1
+      ? { ...quiz, person2VisualSection: noPhotos }
+      : { ...quiz, sections: [...quiz.sections.slice(0, -1), noPhotos] }
+  ).combined;
+};
 
 /**
  * The next dogs to compare: the best matches so far, shown once each before any

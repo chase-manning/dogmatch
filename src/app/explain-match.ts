@@ -31,6 +31,7 @@ export interface MatchExplanation {
 
 interface Item extends Reason {
   fits: boolean;
+  /** Shares of the points this person's answers could give. */
   gained: number;
   lost: number;
 }
@@ -44,9 +45,11 @@ const getItems = (
   dog: DogType,
   questions: QuestionType[],
   person?: 0 | 1
-): Item[] =>
-  questions.flatMap((question) => {
-    const answer = getAnswerFit(dog, question);
+): Item[] => {
+  const answers = questions.map((question) => getAnswerFit(dog, question));
+  const possible = answers.reduce((sum, a) => sum + (a?.maxPoints ?? 0), 0);
+  return questions.flatMap((question, index) => {
+    const answer = answers[index];
     if (!answer) return [];
     const { category, trait } = question;
     const metadata = getItemMetadata(category, trait);
@@ -60,11 +63,12 @@ const getItems = (
         dogValue: (dog as any)[category][trait],
         ...(person !== undefined && { person }),
         fits: answer.fit >= FIT_THRESHOLD,
-        gained: answer.fit * answer.maxPoints,
-        lost: (1 - answer.fit) * answer.maxPoints,
+        gained: (answer.fit * answer.maxPoints) / possible,
+        lost: ((1 - answer.fit) * answer.maxPoints) / possible,
       },
     ];
   });
+};
 
 /** Joins two people's matching verdicts on the same question into one. */
 const joinPeople = (items: Item[]): Item[] => {
