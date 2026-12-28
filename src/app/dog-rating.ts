@@ -32,7 +32,7 @@ export interface DogRatingType {
   score: number;
   /**
    * The score as a share of the points the answers could give, from 0 to 1.
-   * For display.
+   * For display. Couples share one scale, averaged from both people's answers.
    */
   percent: number;
 }
@@ -235,7 +235,8 @@ const getPhotos = (
  * Breeds that weren't shown keep the score their answers gave them.
  *
  * In a couple's quiz, `ranking` is the score both people's answers give. Their
- * breeds were picked by that, so that's what they differ little on.
+ * breeds were picked by that, so it sets how far one person's photos can move
+ * their own scores. That keeps the joint scores within the same limits.
  */
 const addPhotos = (
   scores: Scores,
@@ -244,20 +245,17 @@ const addPhotos = (
 ): Scores => {
   const shown = Object.keys(liked);
   if (shown.length === 0) return scores;
-  const own = getRange(shown.map((id) => scores[id]));
-  const ranked = getRange(shown.map((id) => ranking[id]));
-  const spread = Math.max(
-    MIN_PHOTO_SPREAD,
-    Math.min(own.max - own.min, ranked.max - ranked.min)
-  );
+  const { min, max } = getRange(shown.map((id) => ranking[id]));
+  const spread = Math.max(MIN_PHOTO_SPREAD, max - min);
   const middle = Math.min(
     1 - spread / 2,
-    Math.max(spread / 2, (own.min + own.max) / 2)
+    Math.max(spread / 2, (min + max) / 2)
   );
   const withPhotos = { ...scores };
   for (const id of shown) {
     const looks = middle + spread * (liked[id] - 0.5);
-    withPhotos[id] = scores[id] * (1 - weight) + looks * weight;
+    const change = (looks - ranking[id]) * weight;
+    withPhotos[id] = Math.min(1, Math.max(0, scores[id] + change));
   }
   return withPhotos;
 };
@@ -297,7 +295,7 @@ const joinScores = (scores1: Scores, scores2: Scores): Scores =>
 export interface CoupleRatings {
   /** Both people's answers and photos together. Decides the ranking. */
   combined: DogRatings;
-  /** How well each breed suits each person on their own. */
+  /** Each person's own answers and photos, on the scale the couple shares. */
   person1: DogRatings;
   person2: DogRatings;
 }

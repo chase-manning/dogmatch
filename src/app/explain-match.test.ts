@@ -53,19 +53,23 @@ test("says who each answer belongs to, unless it's both", () => {
 });
 
 test("a partner who finds everything important doesn't take over the reasons", () => {
-  const { miss } = explainMatch(
+  const { fits, miss } = explainMatch(
     dog,
     coupleQuiz(
       [dog],
-      // One of these four is a miss for Ann, and the only answer is for Ben.
+      // Ben gave fewer answers, so each of his decides more of his score.
       {
         size: { value: 1, importance: 4 },
         playfulness: { value: 3, importance: 4 },
         childFriendly: { value: 3, importance: 4 },
         exerciseNeeds: { value: 1, importance: 4 },
       },
-      { size: { value: 5, importance: 1 } }
+      {
+        size: { value: 5, importance: 1 },
+        adaptability: { value: 3, importance: 1 },
+      }
     )
   );
+  expect([fits[0].trait, fits[0].person]).toEqual(["adaptability", 1]);
   expect([miss?.trait, miss?.person]).toEqual(["size", 1]);
 });

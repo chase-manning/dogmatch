@@ -1,4 +1,11 @@
-import { answer, Answer, breed, coupleQuiz, soloQuiz } from "../test/breeds";
+import {
+  answer,
+  Answer,
+  breed,
+  coupleQuiz,
+  photos,
+  soloQuiz,
+} from "../test/breeds";
 import dogRating, {
   answeredCount,
   canShowResults,
@@ -150,11 +157,20 @@ describe("traits where more is welcome", () => {
       expect(fit(3, 3)).toBe(1);
       expect(fit(4, 3)).toBe(1 - 1 / 8);
       expect(fit(2, 3)).toBe(1 - 1 / 4);
-      // Never a big miss, however important
-      expect(fit(5, 5)).toBe(1 - 1 / 5);
       expect(fit(1, 5)).toBeCloseTo(1 - 3 / 5);
     }
   );
+});
+
+test("being far better than a very important answer isn't a big miss", () => {
+  const fit = (trait: string) =>
+    getAnswerFit(
+      breed("dog", { behavior: { childFriendly: 5, dogSociability: 5 } }),
+      { category: "behavior", trait, question: { value: 1 }, importance: 5 }
+    )!.fit;
+  expect(fit("childFriendly")).toBeCloseTo(1 - 2 / 5);
+  // Other traits lose the full amount.
+  expect(fit("dogSociability")).toBe(0);
 });
 
 describe("very important answers", () => {
@@ -217,6 +233,14 @@ describe("the photo round", () => {
   test("decides more the more looks matter", () => {
     expect(order(2)[0]).toBe("d0");
     expect(order(5)[0]).toBe("d4");
+
+    // d4 was liked best, so photos close this share of its gap to d0.
+    const before = rate(1, likesWorst);
+    const gap = before.d0.score - before.d4.score;
+    [0, 0.15, 0.3, 0.45, 0.6].forEach((weight, i) => {
+      const gained = rate(i + 1, likesWorst).d4.score - before.d4.score;
+      expect(gained / gap).toBeCloseTo(weight);
+    });
   });
 
   test("moves breeds no further than their answers differ", () => {
@@ -286,6 +310,61 @@ describe("couples", () => {
     expect(rankDogs(dogs, combined)[0].id).toBe("medium");
   });
 
+  test("counts the lower score for three quarters", () => {
+    const { combined, person1, person2 } = coupleDogRating(dogs, quiz);
+    expect([person1.small.score, person2.small.score]).toEqual([1, 0]);
+    expect(combined.small.score).toBe(0.25);
+  });
+
+  describe("with photos", () => {
+    const sizes = [1, 2, 2.5, 3, 3.5, 4, 5].map((size, i) =>
+      breed(`d${i}`, { physical: { size } })
+    );
+    const wants = (size: number, looks: number) => ({
+      size: { value: size },
+      looksImportance: { value: looks },
+    });
+    const elos = { d0: 1300, d2: 1450, d3: 1700, d5: 1500 };
+    const rate = (looks: [number, number], picks: Record<string, number>) => {
+      const couple = coupleQuiz(sizes, wants(1, looks[0]), wants(5, looks[1]));
+      return coupleDogRating(sizes, {
+        ...couple,
+        sections: [...couple.sections.slice(0, -1), photos(sizes, picks)],
+        person2VisualSection: photos(sizes, picks),
+      });
+    };
+
+    test("joint scores stay within what the answers gave", () => {
+      const before = rate([5, 5], {}).combined;
+      const after = rate([5, 5], elos).combined;
+      const range = Object.keys(elos).map((id) => before[id].score);
+      for (const id of Object.keys(elos)) {
+        expect(after[id].score).toBeLessThan(Math.max(...range) + 1e-9);
+        expect(after[id].score).toBeGreaterThan(Math.min(...range) - 1e-9);
+      }
+      // Neither of them liked it, so it can't gain.
+      expect(after.d0.score).toBeLessThan(before.d0.score + 1e-9);
+    });
+
+    test("photos don't pull the two people's scores together", () => {
+      const before = rate([5, 5], {});
+      const after = rate([5, 5], elos);
+      // The lowest breed shown and the least liked, so it has nowhere to move.
+      expect(after.person1.d0.score).toBeCloseTo(before.person1.d0.score);
+      expect(after.person2.d0.score).toBeCloseTo(before.person2.d0.score);
+    });
+
+    test("each person's photos count as much as looks matter to them", () => {
+      const before = rate([5, 5], {});
+      const only2 = rate([1, 5], elos);
+      expect(only2.person1).toEqual(before.person1);
+      expect(only2.person2).not.toEqual(before.person2);
+      const only1 = rate([5, 1], elos);
+      expect(only1.person1).not.toEqual(before.person1);
+      expect(only1.person2).toEqual(before.person2);
+    });
+  });
+
   test("finding everything important gives nobody more of a say", () => {
     const rank = (importance: number) =>
       coupleDogRating(
@@ -319,6 +398,10 @@ describe("couples", () => {
       const own = [person1[id].percent, person2[id].percent];
       expect(combined[id].percent).toBeGreaterThanOrEqual(Math.min(...own));
       expect(combined[id].percent).toBeLessThanOrEqual(Math.max(...own));
+      // Holds because all three share one scale.
+      expect(combined[id].percent).toBeCloseTo(
+        0.75 * Math.min(...own) + 0.25 * Math.max(...own)
+      );
     }
   });
 });
