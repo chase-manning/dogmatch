@@ -1,7 +1,6 @@
 import styled from "styled-components";
 import { DogElos, LooksType, QuizType } from "./quiz-data";
 import useDogs from "../../app/use-dogs";
-import dogRating from "../../app/dog-rating";
 import { useEffect, useRef, useState } from "react";
 import { DogType } from "../../components/DogContext";
 import getImageAlt from "../../app/image-alt";
@@ -10,6 +9,7 @@ import {
   getElo,
   pickCandidates,
   playRound,
+  rateForPhotos,
   TOTAL_ROUNDS,
 } from "../../app/photo-round";
 
@@ -125,39 +125,7 @@ const Tournament = ({ quiz, updateElos, question, visualOwner }: Props) => {
 
   const { rounds, dogElos } = question;
 
-  // In couple mode, build a synthetic solo quiz containing both persons'
-  // non-visual answers plus ONLY the current person's visual section. This
-  // ensures the candidate pool sort does not see the other person's ELO
-  // adjustments, so person A's photo votes cannot alter the dogs that
-  // person B gets to see.
-  //
-  // The current visual owner's non-visual sections are placed FIRST because
-  // dogRating() reads looksImportance from quiz.sections[0] — so person 2's
-  // own looksImportance drives the blend during person 2's photo round.
-  const ratingQuiz: QuizType =
-    visualOwner !== undefined
-      ? {
-          ...quiz,
-          mode: "solo",
-          sections:
-            visualOwner === 1
-              ? [
-                  ...quiz.sections.slice(0, -1),
-                  ...(quiz.person2Sections ?? []),
-                  quiz.sections[quiz.sections.length - 1],
-                ]
-              : [
-                  ...(quiz.person2Sections ?? []),
-                  ...quiz.sections.slice(0, -1),
-                  quiz.person2VisualSection!,
-                ],
-          person2Sections: undefined,
-          person2VisualSection: undefined,
-          couplePhase: undefined,
-        }
-      : quiz;
-
-  const dogRatings = dogRating(dogs, ratingQuiz);
+  const dogRatings = rateForPhotos(dogs, quiz, visualOwner);
 
   const finished = rounds >= TOTAL_ROUNDS;
 

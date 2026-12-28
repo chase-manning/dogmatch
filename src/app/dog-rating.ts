@@ -9,25 +9,31 @@ import {
 } from "../pages/quiz/quiz-data";
 import { getItemMetadata, ItemType } from "./item-metadata";
 
-const MIN_LOOKS_PERCENT = 0.05; // 5%
-const MAX_LOOKS_PERCENT = 0.5; // 50%
+/** How much photos count, from "Looks don't matter" to "very important". */
+const LOOKS_WEIGHTS = [0, 0.15, 0.3, 0.45, 0.6];
+/** Lets photos separate breeds whose answers tie, without doing much more. */
+const MIN_PHOTO_SPREAD = 0.02;
 
 // Geometrically-spaced weights so each step is a consistent ~50% increase.
 // Preserves the 5:1 max/min ratio (r^4 = 5, r ≈ 1.495).
 const IMPORTANCE_WEIGHTS = [1.0, 1.5, 2.24, 3.34, 5.0];
-const getImportanceWeight = (importance: number | null): number => {
-  const clamped = Math.max(1, Math.min(5, Math.round(importance || 3)));
-  return IMPORTANCE_WEIGHTS[clamped - 1];
-};
+const VERY_IMPORTANT = 5;
+const toFivePoints = (importance: number | null): number =>
+  Math.max(1, Math.min(5, Math.round(importance || 3)));
+
+/** Steps from a "very important" answer that cost a breed one step extra. */
+const BIG_MISS = 2;
 
 export interface DogRatingType {
-  /** How well the breed fits the answers, from 0 (worst breed) to 1 (best). */
-  rating: number;
-  /** How well the breed did in the photo round, from 0 to 1. */
-  elo: number;
-  /** Answers and photos blended. Decides the order breeds are ranked in. */
+  /**
+   * Answers and photos together, from 0 (the worst breed) to 1 (the best).
+   * Decides the order breeds are ranked in.
+   */
   score: number;
-  /** Share of the points these answers could give, from 0 to 1. For display. */
+  /**
+   * The score as a share of the points the answers could give, from 0 to 1.
+   * For display.
+   */
   percent: number;
 }
 
@@ -67,20 +73,32 @@ export const getAnswerFit = (
   const metadata = getItemMetadata(category, trait);
   if (!metadata) throw new Error("metadata not found");
   const dogValue = (dog as any)[category]?.[trait];
-  const weight = getImportanceWeight(importance);
+  const points = toFivePoints(importance);
+  const weight = IMPORTANCE_WEIGHTS[points - 1];
+  // Missing a "very important" answer by a lot costs one step more, so those
+  // answers have one step more to give. That keeps every fit from 0 to 1.
+  const extraStep = points === VERY_IMPORTANT ? 1 : 0;
 
   if (metadata.type === ItemType.RATING) {
     const { value } = question as RatingType;
     if (!value) return null;
     const above = dogValue - value;
-    const distance = metadata.isLimit ? Math.max(0, above) : Math.abs(above);
-    return { fit: (4 - distance) / 4, maxPoints: weight * 4 };
+    const isBetter = above > 0 && !!metadata.moreIsWelcome;
+    let lost = Math.abs(above);
+    if (isBetter) lost = above / 2;
+    else if (metadata.isLimit) lost = Math.max(0, above);
+    if (lost >= BIG_MISS && !isBetter) lost += extraStep;
+    const steps = 4 + extraStep;
+    return { fit: (steps - lost) / steps, maxPoints: weight * steps };
   }
 
   if (metadata.type === ItemType.STRING) {
     const { selected } = question as CheckboxType;
     if (selected.length === 0) return null;
-    return { fit: selected.includes(dogValue) ? 1 : 0, maxPoints: weight * 2 };
+    return {
+      fit: selected.includes(dogValue) ? 1 : 0,
+      maxPoints: weight * (2 + extraStep),
+    };
   }
 
   if (metadata.type === ItemType.LIST) {
@@ -100,7 +118,8 @@ const getQuestions = (sections: SectionType[]): QuestionType[] =>
 const isAnswered = (question: QuestionType): boolean => {
   if (question.skipped || saysNothing(question)) return false;
   const type = getItemMetadata(question.category, question.trait)?.type;
-  if (type === ItemType.RATING) return !!(question.question as RatingType).value;
+  if (type === ItemType.RATING)
+    return !!(question.question as RatingType).value;
   if (type === ItemType.STRING || type === ItemType.LIST)
     return (question.question as CheckboxType).selected.length > 0;
   return false;
@@ -115,34 +134,52 @@ export const canShowResults = (quiz: QuizType): boolean =>
   (quiz.mode !== "couple" ||
     answeredCount(quiz.person2Sections ?? []) >= MIN_ANSWERS);
 
-const getLooksPercent = (questions: QuestionType[]): number => {
+const getLooksWeight = (questions: QuestionType[]): number => {
   const question = questions.find(
     ({ category, trait }) =>
       getItemMetadata(category, trait)?.type === ItemType.IMPORTANCE
   );
   if (!question) throw new Error("Importance question not found");
   const { value } = question.question as RatingType;
-  const importance = (!question.skipped && value) || 3;
-  return (
-    (MAX_LOOKS_PERCENT - MIN_LOOKS_PERCENT) * ((importance - 1) / 4) +
-    MIN_LOOKS_PERCENT
+  return LOOKS_WEIGHTS[toFivePoints(question.skipped ? null : value) - 1];
+};
+
+/** A number for each breed, by id. */
+type Scores = Record<string, number>;
+
+const getRange = (values: number[]): { min: number; max: number } =>
+  values.length > 0
+    ? { min: Math.min(...values), max: Math.max(...values) }
+    : { min: 0, max: 0 };
+
+/** Moves scores so the lowest is 0 and the highest is 1. */
+const stretch = (scores: Scores): Scores => {
+  const { min, max } = getRange(Object.values(scores));
+  return Object.fromEntries(
+    Object.entries(scores).map(([id, score]) => [
+      id,
+      max > min ? (score - min) / (max - min) : 0,
+    ])
   );
 };
 
-interface AnswerPoints {
-  points: Record<string, number>;
-  /** The most points any breed could get from these answers. */
-  possible: number;
-  min: number;
-  range: number;
+/** The shares of the possible points that scores of 0 and 1 stand for. */
+interface Scale {
+  low: number;
+  high: number;
 }
 
-const getAnswerPoints = (
+interface AnswerScores {
+  scores: Scores;
+  scale: Scale;
+}
+
+const getAnswerScores = (
   dogs: DogType[],
   sections: SectionType[]
-): AnswerPoints => {
+): AnswerScores => {
   const questions = getQuestions(sections);
-  const points: Record<string, number> = {};
+  const points: Scores = {};
   let possible = 0;
   dogs.forEach((dog, index) => {
     points[dog.id] = 0;
@@ -153,81 +190,114 @@ const getAnswerPoints = (
       if (index === 0) possible += answer.maxPoints;
     }
   });
-  const all = Object.values(points);
-  const min = all.length > 0 ? Math.min(...all) : 0;
-  const max = all.length > 0 ? Math.max(...all) : 0;
-  return { points, possible, min, range: max - min };
+  const { min, max } = getRange(Object.values(points));
+  return {
+    scores: stretch(points),
+    scale: {
+      low: possible > 0 ? min / possible : 0,
+      high: possible > 0 ? max / possible : 0,
+    },
+  };
 };
 
-/** One person's photo round, and how much of the score it decides. */
-interface Looks {
-  elos: Record<string, number>;
-  percent: number;
-  /** The best score within reach: lower when no photos were compared. */
-  reachable: number;
+/** One person's photo round. */
+interface Photos {
+  /** From 0 (liked least) to 1. Only has the breeds they were shown. */
+  liked: Scores;
+  weight: number;
 }
 
-const getLooks = (
+const getPhotos = (
   dogs: DogType[],
   sections: SectionType[],
   visualSection: SectionType
-): Looks => {
+): Photos => {
   const visual = visualSection.questions.find(
     ({ category, trait }) =>
       getItemMetadata(category, trait)?.type === ItemType.TOURNAMENT
   );
   const dogElos = (visual?.question as LooksType | undefined)?.dogElos ?? {};
-  const raw = dogs.map((dog) => dogElos[dog.id]?.elo || 1500);
-  const min = Math.min(...raw);
-  const range = Math.max(...raw) - min;
-  const elos: Record<string, number> = {};
-  dogs.forEach((dog, i) => {
-    elos[dog.id] = range > 0 ? (raw[i] - min) / range : 0;
-  });
-  const percent = getLooksPercent(getQuestions(sections));
-  return { elos, percent, reachable: range > 0 ? 1 : 1 - percent };
+  const elos: Scores = {};
+  for (const { id } of dogs)
+    if (dogElos[id]?.rounds > 0) elos[id] = dogElos[id].elo;
+  const { min, max } = getRange(Object.values(elos));
+  return {
+    // Photos that all did equally well say nothing.
+    liked: max > min ? stretch(elos) : {},
+    weight: getLooksWeight(getQuestions(sections)),
+  };
 };
 
-const average = (values: number[]): number =>
-  values.reduce((total, value) => total + value, 0) / values.length;
-
-const blend = (
-  dogs: DogType[],
-  { points, possible, min, range }: AnswerPoints,
-  looks: Looks[]
-): DogRatings => {
-  const reachable = average(looks.map((l) => l.reachable));
-  const ratings: DogRatings = {};
-  for (const { id } of dogs) {
-    const rating = range > 0 ? (points[id] - min) / range : 0;
-    const score = average(
-      looks.map((l) => rating * (1 - l.percent) + l.elos[id] * l.percent)
-    );
-    ratings[id] = {
-      rating,
-      elo: average(looks.map((l) => l.elos[id])),
-      score,
-      // The score puts the best breed at the top whatever the answers were.
-      // Putting it back on the points scale shows how good that match is, and
-      // can't change the order, because every breed is scaled the same way.
-      percent: possible > 0 ? (min + (range * score) / reachable) / possible : 0,
-    };
+/**
+ * Lets the photo round reorder the breeds it showed, but only as far as their
+ * answers already differ. Those breeds were picked for fitting the answers, so
+ * they differ little, and photos would otherwise decide almost everything.
+ * Breeds that weren't shown keep the score their answers gave them.
+ *
+ * In a couple's quiz, `ranking` is the score both people's answers give. Their
+ * breeds were picked by that, so that's what they differ little on.
+ */
+const addPhotos = (
+  scores: Scores,
+  { liked, weight }: Photos,
+  ranking: Scores = scores
+): Scores => {
+  const shown = Object.keys(liked);
+  if (shown.length === 0) return scores;
+  const own = getRange(shown.map((id) => scores[id]));
+  const ranked = getRange(shown.map((id) => ranking[id]));
+  const spread = Math.max(
+    MIN_PHOTO_SPREAD,
+    Math.min(own.max - own.min, ranked.max - ranked.min)
+  );
+  const middle = Math.min(
+    1 - spread / 2,
+    Math.max(spread / 2, (own.min + own.max) / 2)
+  );
+  const withPhotos = { ...scores };
+  for (const id of shown) {
+    const looks = middle + spread * (liked[id] - 0.5);
+    withPhotos[id] = scores[id] * (1 - weight) + looks * weight;
   }
-  return ratings;
+  return withPhotos;
 };
+
+const toRatings = (scores: Scores, { low, high }: Scale): DogRatings =>
+  Object.fromEntries(
+    Object.entries(scores).map(([id, score]) => [
+      id,
+      // Every breed's score is put on the same scale, so the percentages are
+      // always in the order the breeds are ranked in.
+      { score, percent: low + (high - low) * score },
+    ])
+  );
 
 const getVisualSection = (quiz: QuizType): SectionType =>
   quiz.sections[quiz.sections.length - 1];
 
-const dogRating = (dogs: DogType[], quiz: QuizType): DogRatings =>
-  blend(dogs, getAnswerPoints(dogs, quiz.sections), [
-    getLooks(dogs, quiz.sections, getVisualSection(quiz)),
-  ]);
+const dogRating = (dogs: DogType[], quiz: QuizType): DogRatings => {
+  const { scores, scale } = getAnswerScores(dogs, quiz.sections);
+  const photos = getPhotos(dogs, quiz.sections, getVisualSection(quiz));
+  return toRatings(addPhotos(scores, photos), scale);
+};
+
+/**
+ * Two people's scores as one: halfway between their average and whichever is
+ * lower, so a breed they both like beats one that only one of them loves.
+ */
+const joinScores = (scores1: Scores, scores2: Scores): Scores =>
+  Object.fromEntries(
+    Object.entries(scores1).map(([id, score1]) => {
+      const score2 = scores2[id];
+      const average = (score1 + score2) / 2;
+      return [id, (average + Math.min(score1, score2)) / 2];
+    })
+  );
 
 export interface CoupleRatings {
   /** Both people's answers and photos together. Decides the ranking. */
   combined: DogRatings;
-  /** Each person's own answers and photos only. */
+  /** How well each breed suits each person on their own. */
   person1: DogRatings;
   person2: DogRatings;
 }
@@ -241,17 +311,31 @@ export const coupleDogRating = (
     throw new Error("coupleDogRating requires both of person 2's sections");
   }
 
-  const looks1 = getLooks(dogs, quiz.sections, getVisualSection(quiz));
-  const looks2 = getLooks(dogs, person2Sections, person2VisualSection);
+  // Each person's scores run from 0 to 1 before they are joined, so rating
+  // everything "very important" doesn't give anyone more of a say.
+  const answers1 = getAnswerScores(dogs, quiz.sections);
+  const answers2 = getAnswerScores(dogs, person2Sections);
+  const joint = joinScores(answers1.scores, answers2.scores);
+  const scores1 = addPhotos(
+    answers1.scores,
+    getPhotos(dogs, quiz.sections, getVisualSection(quiz)),
+    joint
+  );
+  const scores2 = addPhotos(
+    answers2.scores,
+    getPhotos(dogs, person2Sections, person2VisualSection),
+    joint
+  );
 
+  // One scale for all three keeps the joint percentage between the two others.
+  const scale = {
+    low: (answers1.scale.low + answers2.scale.low) / 2,
+    high: (answers1.scale.high + answers2.scale.high) / 2,
+  };
   return {
-    combined: blend(
-      dogs,
-      getAnswerPoints(dogs, [...quiz.sections, ...person2Sections]),
-      [looks1, looks2]
-    ),
-    person1: blend(dogs, getAnswerPoints(dogs, quiz.sections), [looks1]),
-    person2: blend(dogs, getAnswerPoints(dogs, person2Sections), [looks2]),
+    combined: toRatings(joinScores(scores1, scores2), scale),
+    person1: toRatings(scores1, scale),
+    person2: toRatings(scores2, scale),
   };
 };
 

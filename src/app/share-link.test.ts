@@ -12,7 +12,7 @@ const rate = (percents: Record<string, number>): DogRatings =>
   Object.fromEntries(
     Object.entries(percents).map(([id, percent]) => [
       id,
-      { rating: 0, elo: 0, score: 0, percent },
+      { score: 0, percent },
     ])
   );
 const parse = (value: string | null, from = dogs) =>

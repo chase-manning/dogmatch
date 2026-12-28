@@ -21,7 +21,7 @@ test("names whose answer it was only when it belongs to one partner", () => {
 
 test("gives each partner their own percentage", () => {
   const rate = (percent: number) => ({
-    dog: { rating: 0, elo: 0, score: 0, percent },
+    dog: { score: 0, percent },
   });
   const ratings = {
     combined: rate(0.5),

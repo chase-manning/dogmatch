@@ -3,6 +3,7 @@ import dogRating, {
   answeredCount,
   canShowResults,
   coupleDogRating,
+  getAnswerFit,
   MIN_ANSWERS,
   rankDogs,
 } from "./dog-rating";
@@ -126,6 +127,140 @@ describe("the match percentage", () => {
   });
 });
 
+describe("traits where more is welcome", () => {
+  const traits = [
+    ["childFriendly", "behavior"],
+    ["familyAffection", "behavior"],
+    ["adaptability", "behavior"],
+    ["lifespan", "physical"],
+  ] as const;
+
+  test.each(traits)(
+    "%s above the answer costs half as much",
+    (trait, category) => {
+      const rated = (value: number) =>
+        breed("dog", { [category]: { [trait]: value } });
+      const fit = (value: number, importance: number) =>
+        getAnswerFit(rated(value), {
+          category,
+          trait,
+          question: { value: 3 },
+          importance,
+        })!.fit;
+      expect(fit(3, 3)).toBe(1);
+      expect(fit(4, 3)).toBe(1 - 1 / 8);
+      expect(fit(2, 3)).toBe(1 - 1 / 4);
+      // Never a big miss, however important
+      expect(fit(5, 5)).toBe(1 - 1 / 5);
+      expect(fit(1, 5)).toBeCloseTo(1 - 3 / 5);
+    }
+  );
+});
+
+describe("very important answers", () => {
+  const pointsLost = (size: number, importance: number) => {
+    const { fit, maxPoints } = getAnswerFit(
+      breed("dog", { physical: { size } }),
+      {
+        category: "physical",
+        trait: "size",
+        question: { value: 1 },
+        importance,
+      }
+    )!;
+    return (1 - fit) * maxPoints;
+  };
+
+  test("missing one by two steps or more costs a step extra", () => {
+    const lost = [1, 2, 3, 4, 5].map((size) => pointsLost(size, 5) / 5);
+    [0, 1, 3, 4, 5].forEach((steps, i) => expect(lost[i]).toBeCloseTo(steps));
+    expect(pointsLost(5, 3)).toBeCloseTo(4 * 2.24);
+  });
+
+  test("so does the wrong coat", () => {
+    const coat = (importance: number) => {
+      const { fit, maxPoints } = getAnswerFit(breed("dog"), {
+        category: "physical",
+        trait: "coatStyle",
+        question: { options: ["Curly", "Straight"], selected: ["Curly"] },
+        importance,
+      })!;
+      return (1 - fit) * maxPoints;
+    };
+    expect(coat(5)).toBe(15);
+    expect(coat(4)).toBeCloseTo(6.68);
+  });
+});
+
+describe("the photo round", () => {
+  // Five breeds that fit nearly as well as each other, and one that doesn't.
+  const dogs = [5, 4.9, 4.8, 4.7, 4.6, 1].map((size, i) =>
+    breed(`d${i}`, { physical: { size } })
+  );
+  const rate = (looks: number, elos: Record<string, number>) =>
+    dogRating(
+      dogs,
+      soloQuiz(
+        dogs,
+        { size: { value: 5 }, looksImportance: { value: looks } },
+        elos
+      )
+    );
+  const likesWorst = { d0: 1300, d1: 1400, d2: 1500, d3: 1600, d4: 1700 };
+  const order = (looks: number) =>
+    rankDogs(dogs, rate(looks, likesWorst)).map((d) => d.id);
+
+  test("changes nothing when looks don't matter", () => {
+    expect(rate(1, likesWorst)).toEqual(rate(1, {}));
+  });
+
+  test("decides more the more looks matter", () => {
+    expect(order(2)[0]).toBe("d0");
+    expect(order(5)[0]).toBe("d4");
+  });
+
+  test("moves breeds no further than their answers differ", () => {
+    const before = rate(5, {});
+    const after = rate(5, likesWorst);
+    for (const id of ["d0", "d1", "d2", "d3", "d4"]) {
+      expect(after[id].score).toBeLessThanOrEqual(before.d0.score);
+      expect(after[id].score).toBeGreaterThanOrEqual(before.d4.score);
+    }
+  });
+
+  test("leaves breeds it didn't show alone", () => {
+    const seen = { d0: 1400, d1: 1600 };
+    const [before, after] = [rate(5, {}), rate(5, seen)];
+    for (const id of ["d2", "d3", "d4", "d5"])
+      expect(after[id]).toEqual(before[id]);
+  });
+
+  test("puts tied breeds in order, without passing 100%", () => {
+    const tied = [
+      breed("a"),
+      breed("b"),
+      breed("c"),
+      breed("d", { physical: { size: 1 } }),
+    ];
+    const ratings = dogRating(
+      tied,
+      soloQuiz(tied, { size: { value: 3 } }, { a: 1400, b: 1500, c: 1600 })
+    );
+    expect(rankDogs(tied, ratings).map((d) => d.id)).toEqual([
+      "c",
+      "b",
+      "a",
+      "d",
+    ]);
+    expect(ratings.c.percent).toBeLessThanOrEqual(1);
+  });
+
+  test("says nothing when every photo did equally well", () => {
+    expect(rate(5, { d0: 1500, d1: 1500 })).toEqual(rate(5, {}));
+    expect(rate(5, { d3: 1700 })).toEqual(rate(5, {}));
+  });
+});
+
 describe("couples", () => {
   const dogs = [
     breed("small", { physical: { size: 1 } }),
@@ -146,13 +281,45 @@ describe("couples", () => {
     expect(person2.big.percent).toBe(1);
   });
 
-  test("the joint ranking weighs both people's answers", () => {
+  test("a breed that suits both beats one that only suits one", () => {
     const { combined } = coupleDogRating(dogs, quiz);
-    expect(rankDogs(dogs, combined).map((d) => d.id)).toEqual([
-      "big",
-      "medium",
-      "small",
-    ]);
+    expect(rankDogs(dogs, combined)[0].id).toBe("medium");
+  });
+
+  test("finding everything important gives nobody more of a say", () => {
+    const rank = (importance: number) =>
+      coupleDogRating(
+        dogs,
+        coupleQuiz(
+          dogs,
+          { size: { value: 1 }, playfulness: { value: 3 } },
+          {
+            size: { value: 5, importance },
+            playfulness: { value: 3, importance },
+          }
+        )
+      ).combined;
+    // Not 5, which also makes big misses cost more.
+    for (const { id } of dogs)
+      expect(rank(4)[id].score).toBeCloseTo(rank(1)[id].score);
+  });
+
+  test("the joint percentage is between each person's own", () => {
+    const wide = { size: { value: 1 } };
+    const narrow = {
+      size: { value: 5, importance: 1 },
+      playfulness: { value: 3, importance: 5 },
+      exerciseNeeds: { value: 1, importance: 5 },
+    };
+    const { combined, person1, person2 } = coupleDogRating(
+      dogs,
+      coupleQuiz(dogs, wide, narrow)
+    );
+    for (const { id } of dogs) {
+      const own = [person1[id].percent, person2[id].percent];
+      expect(combined[id].percent).toBeGreaterThanOrEqual(Math.min(...own));
+      expect(combined[id].percent).toBeLessThanOrEqual(Math.max(...own));
+    }
   });
 });
 

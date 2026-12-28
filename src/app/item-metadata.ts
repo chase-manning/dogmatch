@@ -22,6 +22,11 @@ interface Metadata {
    * asks less of them than their answer fits just as well.
    */
   isLimit?: boolean;
+  /**
+   * More of this than was asked for is rarely a problem, so a breed above the
+   * answer loses only half as much as one below it.
+   */
+  moreIsWelcome?: boolean;
   tooltip: string;
 }
 
@@ -113,6 +118,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     lifespan: {
       type: ItemType.RATING,
+      moreIsWelcome: true,
       label: "Lifespan",
       question: "What lifespan do you want for your dog?",
       min: "Short",
@@ -165,6 +171,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
   behavior: {
     familyAffection: {
       type: ItemType.RATING,
+      moreIsWelcome: true,
       label: "Family Affection",
       question:
         "How affectionate would you like your dog to be with family members?",
@@ -175,6 +182,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     childFriendly: {
       type: ItemType.RATING,
+      moreIsWelcome: true,
       label: "Child-Friendly",
       question: "How child-friendly do you prefer your dog to be?",
       min: "Not child-friendly",
@@ -220,6 +228,7 @@ const ITEM_METADATA: Record<string, Record<string, Metadata>> = {
     },
     adaptability: {
       type: ItemType.RATING,
+      moreIsWelcome: true,
       label: "Adaptability",
       question: "How adaptable should your dog be to changes?",
       min: "Not very adaptable",
